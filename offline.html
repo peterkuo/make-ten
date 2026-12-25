@@ -1,0 +1,4949 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Make 10 Grid (湊十消除) — Minimalist offline number grid puzzle. Drag a rectangle or chain adjacent digits summing to 10. Daily seed, 120s timed PB curve, and endless zen mode.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Make 10 Grid · 湊十消除">
+  <meta property="og:description" content="Minimalist offline number grid puzzle. Drag a box or slide-chain digits summing to 10. Zero ads, works offline.">
+  <title>湊十消除</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #fbf9f5;
+  --tile: #ffffff;
+  --tile-empty: #eae5db;
+  --ink: #2b2926;
+  --muted: #5d574f;
+  --accent: #355e4d;
+  --accent-soft: #e2ece7;
+  --match: #286448;
+  --match-soft: #d6eadf;
+  --warn: #9b4536;
+  --warn-soft: #f5e4df;
+  --line: #d8d1c4;
+  --line-strong: #bdb4a5;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Hiragino Kaku Gothic ProN", sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+button, select, a {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+.board-grid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.error-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 80;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.error-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.error-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.app-shell {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  gap: 6px;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand-group h1 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+#version {
+  font-size: 0.72rem;
+  line-height: 1.15;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: text;
+}
+
+#version .byline {
+  color: var(--muted);
+  opacity: 0.9;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#language {
+  min-height: var(--tap-min);
+  min-width: 7.4rem;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.icon-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+}
+
+.workspace {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: var(--tile-empty);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.mode-tab {
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.mode-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(43, 41, 38, 0.08);
+}
+
+.hud-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hud-cell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+}
+
+.hud-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.hud-value {
+  font-size: 1.12rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--ink);
+  min-width: 3ch;
+  text-align: center;
+}
+
+.hud-value.is-urgent {
+  color: var(--warn);
+}
+
+.sum-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.82rem;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.sum-meter[data-state="active"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sum-meter[data-state="match"] {
+  background: var(--match-soft);
+  border-color: var(--match);
+  color: var(--match);
+}
+
+.sum-meter[data-state="over"] {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.sum-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+.sum-value {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.5ch;
+  text-align: end;
+}
+
+.switch-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mini-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  background: var(--tile-empty);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.seg-btn {
+  min-height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 130ms ease, color 130ms ease;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(43, 41, 38, 0.08);
+}
+
+.action-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+  min-height: 1.1em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.board-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.board-frame {
+  position: relative;
+  width: min(100%, 358px);
+  aspect-ratio: 7 / 9;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 2px 8px rgba(43, 41, 38, 0.04);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.board-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  z-index: 1;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--tile);
+  color: var(--ink);
+  font-size: clamp(1.1rem, 4.9vw, 1.55rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              background 100ms ease,
+              border-color 100ms ease,
+              color 100ms ease,
+              opacity 140ms ease;
+  will-change: transform;
+}
+
+.tile[data-empty="true"] {
+  background: var(--tile-empty);
+  border-color: transparent;
+  color: transparent;
+  cursor: default;
+}
+
+.tile[data-empty="true"]::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  opacity: 0.45;
+}
+
+.tile.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(0.95);
+}
+
+.tile.is-match {
+  background: var(--match-soft);
+  border-color: var(--match);
+  color: var(--match);
+  transform: scale(0.96);
+}
+
+.tile.is-over {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+  transform: scale(0.95);
+}
+
+.tile.is-hint {
+  border: 2px dashed var(--accent);
+  background: #e7f1ec;
+  color: var(--accent);
+}
+
+.tile.is-focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tile.is-dropping {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.tile.is-clearing {
+  animation: tileClear 180ms ease forwards;
+}
+
+@keyframes tileClear {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.65); opacity: 0; }
+}
+
+.select-overlay {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  background: rgba(53, 94, 77, 0.11);
+  border-radius: 10px;
+}
+
+.select-overlay[data-state="match"] {
+  border-color: var(--match);
+  background: rgba(40, 100, 72, 0.16);
+}
+
+.select-overlay[data-state="over"] {
+  border-color: var(--warn);
+  background: rgba(155, 69, 54, 0.14);
+}
+
+.chain-overlay,
+.hint-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.hint-overlay {
+  z-index: 2;
+}
+
+.action-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.tool-btn {
+  min-height: 48px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tool-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+}
+
+.tool-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tool-btn[aria-pressed="true"]#restartBtn {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.tool-btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #f9f7f2;
+}
+
+.tool-btn-accent:hover:not(:disabled) {
+  background: #2b4d3f;
+  border-color: #2b4d3f;
+}
+
+.tool-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 74px);
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(92vw, 380px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #2b2926;
+  color: #f9f7f2;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+.toast.is-fading {
+  opacity: 0;
+}
+
+/* Dialogs */
+dialog {
+  width: min(92vw, 440px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 18px;
+  box-shadow: 0 18px 48px rgba(43, 41, 38, 0.18);
+}
+
+dialog::backdrop {
+  background: rgba(43, 41, 38, 0.35);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.dialog-lead {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.result-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.result-box span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.result-box strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.curve-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  background: var(--tile-empty);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+}
+
+.curve-card {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.curve-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.curve-head small {
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.curve-empty {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.mini-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.mini-stats-list > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.mini-stats-list strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.primary-btn,
+.secondary-btn,
+#update {
+  min-height: var(--tap-min);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.primary-btn {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #f9f7f2;
+}
+
+.secondary-btn,
+#update {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+
+#update {
+  width: 100%;
+  margin: 10px 0 4px;
+}
+
+.help-body p,
+#helpDialog > p {
+  margin: 0 0 10px;
+  line-height: 1.58;
+  font-size: 0.92rem;
+}
+
+#helpDialog h3 {
+  margin: 14px 0 6px;
+  font-size: 0.94rem;
+}
+
+#updateStatus {
+  display: block;
+  min-height: 1.2em;
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+#offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 6px 0 4px;
+}
+
+#offline small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+#versions {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin: 10px 0;
+  background: var(--bg);
+}
+
+#versions summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.current-version {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  margin: 6px 0;
+}
+
+#pastVersions {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#pastVersions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+#pastVersions li div,
+#pastVersions li span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#helpDialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+#helpDialog footer p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+#helpDialog footer a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+#helpDialog footer details pre {
+  white-space: pre-wrap;
+  font-size: 0.72rem;
+  max-height: 160px;
+  overflow: auto;
+  background: var(--bg);
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.more-apps-link {
+  font-weight: 600;
+}
+
+/* Mobile landscape: compact side-by-side so 844x390 fits cleanly with zero overflow */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --top-gap: 28px;
+  }
+
+  .app-shell {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+    padding-bottom: 8px;
+    gap: 6px;
+    max-width: 980px;
+  }
+
+  .topbar {
+    min-height: 38px;
+  }
+
+  #language,
+  .icon-btn {
+    min-height: 38px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "panel board"
+      "actions board";
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  .control-panel {
+    grid-area: panel;
+    gap: 6px;
+  }
+
+  .board-stage {
+    grid-area: board;
+    height: 100%;
+    max-height: calc(100dvh - 96px);
+  }
+
+  .board-frame {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 96px);
+    aspect-ratio: 7 / 9;
+    padding: 5px;
+  }
+
+  .board-grid {
+    gap: 3px;
+  }
+
+  .tile {
+    font-size: clamp(0.88rem, 4vh, 1.15rem);
+    border-radius: 6px;
+  }
+
+  .action-bar {
+    grid-area: actions;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tool-btn {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  .hud-cell {
+    min-height: 44px;
+    padding: 4px 6px;
+  }
+
+  .hud-value {
+    font-size: 1.05rem;
+  }
+
+  .sum-meter {
+    height: 32px;
+    min-height: 32px;
+  }
+}
+
+/* Desktop & larger tablets: serene balanced two-column stationery layout */
+@media (min-width: 820px) and (min-height: 521px) {
+  :root {
+    --top-gap: 18px;
+  }
+
+  .app-shell {
+    gap: 18px;
+    justify-content: center;
+  }
+
+  #language {
+    min-width: 120px;
+  }
+
+  .brand-group {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand-group h1 {
+    font-size: 1.2rem;
+  }
+
+  #version {
+    font-size: 0.8rem;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "panel board"
+      "actions board";
+    align-content: center;
+    align-items: start;
+    gap: 18px 40px;
+    flex: 0 1 auto;
+  }
+
+  .control-panel {
+    grid-area: panel;
+    gap: 12px;
+    padding-top: 8px;
+  }
+
+  .mode-tab {
+    min-height: 38px;
+    font-size: 0.92rem;
+  }
+
+  .hud-cell {
+    min-height: 58px;
+    padding: 8px;
+  }
+
+  .hud-value {
+    font-size: 1.3rem;
+  }
+
+  .sum-meter {
+    height: 38px;
+    min-height: 38px;
+    font-size: 0.88rem;
+  }
+
+  .seg-btn {
+    min-height: 36px;
+    font-size: 0.85rem;
+  }
+
+  .board-stage {
+    grid-area: board;
+  }
+
+  .board-frame {
+    width: min(500px, calc((100dvh - 130px) * 7 / 9));
+    padding: 10px;
+  }
+
+  .board-grid {
+    gap: 7px;
+  }
+
+  .tile {
+    font-size: clamp(1.3rem, 2.3vw, 1.75rem);
+    border-radius: 10px;
+  }
+
+  .action-bar {
+    grid-area: actions;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    align-self: start;
+    padding-top: 4px;
+  }
+
+  .tool-btn {
+    min-height: 56px;
+    font-size: 0.8rem;
+  }
+
+  .action-meta {
+    justify-content: flex-start;
+    text-align: start;
+  }
+}
+
+@media (max-width: 360px) {
+  .board-grid {
+    gap: 3px;
+  }
+
+  .board-frame {
+    padding: 4px;
+  }
+
+  .tool-btn {
+    font-size: 0.66rem;
+    min-height: 48px;
+  }
+
+  .brand-group h1 {
+    font-size: 1.05rem;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* RTL adjustments */
+[dir="rtl"] .brand-group,
+[dir="rtl"] .header-controls,
+[dir="rtl"] .hud-strip,
+[dir="rtl"] .switch-row {
+  direction: rtl;
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorTitle">Something went wrong.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+      <button id="errorReset" type="button" data-text="errorReset">Reset data</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 id="appTitle" data-text="title">湊十消除</h1>
+        <small id="version" dir="ltr">v001 · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <div class="header-controls">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M9.6 9.3a2.6 2.6 0 1 1 3.7 2.4c-.9.4-1.3 1-1.3 1.9v.5"/>
+            <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="control-panel">
+        <div class="mode-tabs" role="tablist" aria-label="Mode">
+          <button id="modeDaily" class="mode-tab" type="button" role="tab" aria-selected="true" data-text="modeDaily">每日</button>
+          <button id="modeTimed" class="mode-tab" type="button" role="tab" aria-selected="false" data-text="modeTimed">120秒</button>
+          <button id="modeZen" class="mode-tab" type="button" role="tab" aria-selected="false" data-text="modeZen">禪模式</button>
+        </div>
+
+        <div class="hud-strip">
+          <div class="hud-cell">
+            <span class="hud-label" id="statPrimaryLabel" data-text="score">得分</span>
+            <output id="statPrimary" class="hud-value" dir="ltr">0</output>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label" id="statSecondaryLabel" data-text="remainingLabel">剩餘</span>
+            <output id="statSecondary" class="hud-value" dir="ltr">63</output>
+          </div>
+          <div class="hud-cell">
+            <span class="hud-label" data-text="moves">可消</span>
+            <output id="statMoves" class="hud-value" dir="ltr">0</output>
+          </div>
+        </div>
+
+        <div id="sumMeter" class="sum-meter" data-state="idle" aria-live="polite">
+          <span id="sumLabel" class="sum-label" data-text="selectHint">框選或滑連總和 10</span>
+          <strong id="sumValue" class="sum-value" dir="ltr">—</strong>
+        </div>
+
+        <div class="switch-row">
+          <div class="mini-segment" role="group" id="selectGroup" aria-label="Selection">
+            <button id="selectRect" class="seg-btn" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.5" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="5" width="16" height="14" rx="2.5"/>
+              </svg>
+              <span data-text="selectRect">框選</span>
+            </button>
+            <button id="selectChain" class="seg-btn" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="5.5" cy="17.5" r="2.2"/>
+                <circle cx="12" cy="7.5" r="2.2"/>
+                <circle cx="18.5" cy="15.5" r="2.2"/>
+                <path d="M6.8 15.6 10.8 9.4M13.3 9.2l3.9 4.6"/>
+              </svg>
+              <span data-text="selectChain">滑連</span>
+            </button>
+          </div>
+
+          <div class="mini-segment" role="group" id="refillGroup" aria-label="Refill">
+            <button id="refillClassic" class="seg-btn" type="button" aria-pressed="true" data-text="refillClassic">清盤</button>
+            <button id="refillDrop" class="seg-btn" type="button" aria-pressed="false" data-text="refillDrop">掉落</button>
+          </div>
+        </div>
+
+        <div class="action-meta" id="metaLine">
+          <span id="modeMetaText" dir="auto"></span>
+        </div>
+      </aside>
+
+      <section class="board-stage">
+        <div id="boardFrame" class="board-frame" dir="ltr">
+          <div id="boardGrid" class="board-grid" role="grid" tabindex="0" aria-label="Make 10 Grid"></div>
+          <div id="selectOverlay" class="select-overlay" hidden></div>
+          <svg id="chainOverlay" class="chain-overlay" viewBox="0 0 700 900" aria-hidden="true"></svg>
+          <svg id="hintOverlay" class="hint-overlay" viewBox="0 0 700 900" aria-hidden="true"></svg>
+        </div>
+      </section>
+
+      <nav class="action-bar" id="actionBar" aria-label="Controls">
+        <button id="hintBtn" class="tool-btn" type="button" aria-label="Hint">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6M10 21h4"/>
+            <path d="M12 3a6 6 0 0 0-3.8 10.6c.6.5 1 1.2 1.1 2h5.4c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3Z"/>
+          </svg>
+          <span data-text="hint">提示</span>
+        </button>
+        <button id="undoBtn" class="tool-btn" type="button" aria-label="Undo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14 4 9l5-5"/>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+          </svg>
+          <span data-text="undo">復原</span>
+        </button>
+        <button id="restartBtn" class="tool-btn" type="button" aria-label="Restart" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/>
+            <path d="M3.5 3.5v5h5"/>
+          </svg>
+          <span id="restartLabel" data-text="restart">重開</span>
+        </button>
+        <button id="statsBtn" class="tool-btn" type="button" aria-label="Stats">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19h16"/>
+            <path d="m5 15 4.5-4.5 3.5 3 6-7"/>
+          </svg>
+          <span data-text="stats">紀錄</span>
+        </button>
+        <button id="soundBtn" class="tool-btn" type="button" aria-label="Sound" aria-pressed="true">
+          <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4"/>
+          </svg>
+          <svg id="soundIconOff" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="m16 9 5 6m0-6-5 6"/>
+          </svg>
+          <span id="soundLabel" data-text="soundShort">音效</span>
+        </button>
+        <button id="shareBtn" class="tool-btn tool-btn-accent" type="button" aria-label="Share">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="2.6"/>
+            <circle cx="6" cy="12" r="2.6"/>
+            <circle cx="18" cy="19" r="2.6"/>
+            <path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/>
+          </svg>
+          <span data-text="share">分享</span>
+        </button>
+      </nav>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="resultDialog" aria-labelledby="resultTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="resultTitle"></h2>
+      <button id="resultClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p id="resultDesc" class="dialog-lead"></p>
+    <div class="result-grid">
+      <div class="result-box">
+        <span data-text="score">得分</span>
+        <strong id="resultScore" dir="ltr">0</strong>
+      </div>
+      <div class="result-box">
+        <span data-text="bestLabel">最佳</span>
+        <strong id="resultBest" dir="ltr">0</strong>
+      </div>
+      <div class="result-box">
+        <span id="resultExtraLabel" data-text="remainingLabel">剩餘</span>
+        <strong id="resultExtra" dir="ltr">0</strong>
+      </div>
+    </div>
+    <div id="resultCurveWrap" class="curve-card" hidden>
+      <div class="curve-head">
+        <span data-text="pbTitle">120秒 PB 曲線</span>
+        <small id="resultCurveMeta" dir="ltr"></small>
+      </div>
+      <svg id="resultCurveSvg" class="pb-svg" viewBox="0 0 280 96" dir="ltr" aria-label="Personal best curve"></svg>
+    </div>
+    <div class="dialog-actions">
+      <button id="resultShareBtn" class="primary-btn" type="button" data-text="share">分享</button>
+      <button id="resultReplayBtn" class="secondary-btn" type="button" data-text="playAgain">再玩一局</button>
+    </div>
+  </dialog>
+
+  <dialog id="statsDialog" aria-labelledby="statsTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="statsTitle" data-text="stats">紀錄</h2>
+      <button id="statsClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="result-grid">
+      <div class="result-box">
+        <span data-text="streakLabel">連勝天數</span>
+        <strong id="statsStreak" dir="ltr">0</strong>
+      </div>
+      <div class="result-box">
+        <span data-text="pbTimedDrop">120秒·掉落</span>
+        <strong id="statsTimedDrop" dir="ltr">0</strong>
+      </div>
+      <div class="result-box">
+        <span data-text="pbTimedClassic">120秒·清盤</span>
+        <strong id="statsTimedClassic" dir="ltr">0</strong>
+      </div>
+    </div>
+    <div class="curve-switch">
+      <button id="curveDropBtn" class="seg-btn" type="button" aria-pressed="true" data-text="refillDrop">掉落</button>
+      <button id="curveClassicBtn" class="seg-btn" type="button" aria-pressed="false" data-text="refillClassic">清盤</button>
+    </div>
+    <div class="curve-card">
+      <div class="curve-head">
+        <span data-text="pbTitle">120秒 PB 曲線</span>
+        <small id="statsCurveMeta" dir="ltr"></small>
+      </div>
+      <svg id="statsCurveSvg" class="pb-svg" viewBox="0 0 280 96" dir="ltr" aria-label="Personal best curve"></svg>
+      <p id="statsCurveEmpty" class="curve-empty" data-text="pbEmpty" hidden>尚無 120 秒紀錄</p>
+    </div>
+    <div class="mini-stats-list">
+      <div><span data-text="pbZenDrop">禪·掉落最佳</span><strong id="statsZenDrop" dir="ltr">0</strong></div>
+      <div><span data-text="pbZenClassic">禪·清盤最佳</span><strong id="statsZenClassic" dir="ltr">0</strong></div>
+      <div><span data-text="dailyLabel">今日最佳</span><strong id="statsDailyToday" dir="ltr">0</strong></div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="help-body">
+      <p data-text="helpGoal"></p>
+      <p data-text="helpControls"></p>
+      <p data-text="helpModes"></p>
+      <p data-text="helpShortcut"></p>
+      <p data-text="soundNote"></p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">查看 TaiOne 的其他應用程式 ↗</a>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "title": "Make 10 Grid",
+    "modeDaily": "Daily",
+    "modeTimed": "120s",
+    "modeZen": "Zen",
+    "selectRect": "Box",
+    "selectChain": "Chain",
+    "score": "Score",
+    "time": "Time",
+    "moves": "Moves",
+    "remainingLabel": "Left",
+    "selectHint": "Box or chain digits to make 10",
+    "refillClassic": "Classic",
+    "refillDrop": "Drop",
+    "hint": "Hint",
+    "undo": "Undo",
+    "restart": "New",
+    "restartArm": "Again?",
+    "stats": "Stats",
+    "soundShort": "Sound",
+    "share": "Share",
+    "bestLabel": "Best",
+    "streakLabel": "Streak",
+    "dailyLabel": "Today's best",
+    "pbTitle": "120s PB Curve",
+    "pbEmpty": "No 120s runs yet.",
+    "pbTimedDrop": "120s · Drop",
+    "pbTimedClassic": "120s · Classic",
+    "pbZenDrop": "Zen · Drop",
+    "pbZenClassic": "Zen · Classic",
+    "playAgain": "Play again",
+    "noMovesTitle": "No moves left",
+    "noMovesDesc": "No remaining combinations sum to 10.",
+    "timeUpTitle": "Time is up",
+    "timeUpDesc": "120-second run complete.",
+    "clearedAllTitle": "Board cleared",
+    "clearedAllDesc": "Every tile on the grid has been cleared.",
+    "copied": "Copied to clipboard.",
+    "copyFailed": "Copy unavailable. Share link: ",
+    "reshuffled": "No moves left — shuffled remaining tiles.",
+    "errorTitle": "Something went wrong.",
+    "errorReload": "Reload",
+    "errorReset": "Reset data",
+    "helpGoal": "**Goal:** Select digits summing to exactly **10** to clear them.",
+    "helpControls": "**Controls:** Choose **Box** to drag a rectangle (or tap two opposite corners), or **Chain** to slide across adjacent/diagonal tiles. Backtrack to deselect.",
+    "helpModes": "**Modes:** **Daily** shares one date-seeded board worldwide; **120s** tracks a Personal Best curve; **Zen** has no timer. Switch between **Classic** (clear the board) and **Drop** (refill from above).",
+    "helpShortcut": "**Keyboard:** Arrow keys move, **Space/Enter** selects, **H** hints, **Z** undoes, **R** resets, **?** opens help, **Ctrl+S / ⌘S** saves offline HTML.",
+    "soundNote": "**Audio & privacy:** Gentle tap tones play only on interaction (respects device silent mode). No ads, no accounts, all records stay on this device.",
+    "moreApps": "More apps by TaiOne ↗",
+    "gridAria": "Make 10 number grid",
+    "sumLabel": "Sum",
+    "sumMatch": "Sum 10 — release to clear",
+    "sumOver": "Over 10",
+    "timedReady": "Timer starts on first move",
+    "dailyDone": "Completed today",
+    "newBest": "New personal best!"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "title": "湊十消除",
+    "modeDaily": "每日",
+    "modeTimed": "120秒",
+    "modeZen": "禪模式",
+    "selectRect": "框選",
+    "selectChain": "滑連",
+    "score": "得分",
+    "time": "時間",
+    "moves": "可消",
+    "remainingLabel": "剩餘",
+    "selectHint": "框選或滑連總和 10",
+    "refillClassic": "清盤",
+    "refillDrop": "掉落",
+    "hint": "提示",
+    "undo": "復原",
+    "restart": "重開",
+    "restartArm": "再點重置",
+    "stats": "紀錄",
+    "soundShort": "音效",
+    "share": "分享",
+    "bestLabel": "最佳",
+    "streakLabel": "連勝天數",
+    "dailyLabel": "今日最佳",
+    "pbTitle": "120秒 PB 曲線",
+    "pbEmpty": "尚無 120 秒紀錄。",
+    "pbTimedDrop": "120秒·掉落",
+    "pbTimedClassic": "120秒·清盤",
+    "pbZenDrop": "禪·掉落最佳",
+    "pbZenClassic": "禪·清盤最佳",
+    "playAgain": "再玩一局",
+    "noMovesTitle": "已無可消組合",
+    "noMovesDesc": "盤面上沒有能湊成 10 的組合了。",
+    "timeUpTitle": "時間到",
+    "timeUpDesc": "已完成 120 秒挑戰。",
+    "clearedAllTitle": "全部清空",
+    "clearedAllDesc": "整盤數字已全部消除。",
+    "copied": "已複製分享內容。",
+    "copyFailed": "無法自動複製，請手動複製：",
+    "reshuffled": "已無可消組合，已自動重排數字。",
+    "errorTitle": "畫面發生未預期錯誤。",
+    "errorReload": "重新載入",
+    "errorReset": "重設資料",
+    "helpGoal": "**目標：** 選取總和剛好等於 **10** 的數字並消除。",
+    "helpControls": "**操作：** **框選**可單指拖曳矩形（或點選對角兩格）；**滑連**可沿相鄰或斜角滑過串接，往回滑可取消最後一格。",
+    "helpModes": "**模式：** **每日**依日期產生同盤種子並支援分享；**120秒**記錄 PB 個人最佳曲線；**禪模式**無計時放鬆消除。可切換 **清盤** 或 **掉落補齊**。",
+    "helpShortcut": "**快捷鍵：** 方向鍵移動、**空白/Enter** 選取、**H** 提示、**Z** 復原、**R** 重開、**?** 開說明、**Ctrl+S / ⌘S** 另存離線單檔。",
+    "soundNote": "**音效與隱私：** 僅在互動時播放輕微木琴聲（受裝置靜音鍵影響）。零廣告、免帳號，紀錄只保存在本機。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "gridAria": "湊十消除數字方格",
+    "sumLabel": "目前總和",
+    "sumMatch": "剛好 10，放開即消除",
+    "sumOver": "超過 10",
+    "timedReady": "首次操作後開始計時",
+    "dailyDone": "今日已完成",
+    "newBest": "刷新個人最佳！"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "title": "凑十消除",
+    "modeDaily": "每日",
+    "modeTimed": "120秒",
+    "modeZen": "禅模式",
+    "selectRect": "框选",
+    "selectChain": "滑连",
+    "score": "得分",
+    "time": "时间",
+    "moves": "可消",
+    "remainingLabel": "剩余",
+    "selectHint": "框选或滑连总和 10",
+    "refillClassic": "清盘",
+    "refillDrop": "掉落",
+    "hint": "提示",
+    "undo": "撤销",
+    "restart": "重开",
+    "restartArm": "再点重置",
+    "stats": "记录",
+    "soundShort": "音效",
+    "share": "分享",
+    "bestLabel": "最佳",
+    "streakLabel": "连胜天数",
+    "dailyLabel": "今日最佳",
+    "pbTitle": "120秒 PB 曲线",
+    "pbEmpty": "暂无 120 秒记录。",
+    "pbTimedDrop": "120秒·掉落",
+    "pbTimedClassic": "120秒·清盘",
+    "pbZenDrop": "禅·掉落最佳",
+    "pbZenClassic": "禅·清盘最佳",
+    "playAgain": "再来一局",
+    "noMovesTitle": "已无可消组合",
+    "noMovesDesc": "盘面上没有能凑成 10 的组合了。",
+    "timeUpTitle": "时间到",
+    "timeUpDesc": "已完成 120 秒挑战。",
+    "clearedAllTitle": "全部清空",
+    "clearedAllDesc": "整盘数字已全部消除。",
+    "copied": "已复制分享内容。",
+    "copyFailed": "无法自动复制，请手动复制：",
+    "reshuffled": "已无可消组合，已自动重排数字。",
+    "errorTitle": "页面发生未预期错误。",
+    "errorReload": "重新加载",
+    "errorReset": "重置数据",
+    "helpGoal": "**目标：** 选取总和恰好等于 **10** 的数字并消除。",
+    "helpControls": "**操作：** **框选**可单指拖拽矩形（或点选对角两格）；**滑连**可沿相邻或斜角串接，往回滑取消上一格。",
+    "helpModes": "**模式：** **每日**按日期生成同盘种子并支持分享；**120秒**记录 PB 曲线；**禅模式**无计时放松。可切换 **清盘** 或 **掉落补齐**。",
+    "helpShortcut": "**快捷键：** 方向键移动、**空格/Enter** 选取、**H** 提示、**Z** 撤销、**R** 重开、**?** 打开说明、**Ctrl+S / ⌘S** 保存离线单文件。",
+    "soundNote": "**音效与隐私：** 仅在操作时播放轻柔提示音（受静音键影响）。零广告、无账号，记录仅留本机。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "gridAria": "凑十消除数字方格",
+    "sumLabel": "当前总和",
+    "sumMatch": "恰好 10，松开消除",
+    "sumOver": "超过 10",
+    "timedReady": "首次操作后开始计时",
+    "dailyDone": "今日已完成",
+    "newBest": "刷新个人最佳！"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "title": "メイク10グリッド",
+    "modeDaily": "毎日",
+    "modeTimed": "120秒",
+    "modeZen": "禅",
+    "selectRect": "囲む",
+    "selectChain": "つなぐ",
+    "score": "スコア",
+    "time": "時間",
+    "moves": "手数",
+    "remainingLabel": "残り",
+    "selectHint": "合計10で消去",
+    "refillClassic": "クリア",
+    "refillDrop": "落下",
+    "hint": "ヒント",
+    "undo": "戻す",
+    "restart": "やり直",
+    "restartArm": "確認？",
+    "stats": "記録",
+    "soundShort": "音",
+    "share": "共有",
+    "bestLabel": "ベスト",
+    "streakLabel": "連続日数",
+    "dailyLabel": "今日ベスト",
+    "pbTitle": "120秒 PB推移",
+    "pbEmpty": "120秒の記録はまだありません。",
+    "pbTimedDrop": "120秒・落下",
+    "pbTimedClassic": "120秒・クリア",
+    "pbZenDrop": "禅・落下ベスト",
+    "pbZenClassic": "禅・クリアベスト",
+    "playAgain": "もう一度",
+    "noMovesTitle": "手詰まり",
+    "noMovesDesc": "合計10になる組み合わせがありません。",
+    "timeUpTitle": "時間切れ",
+    "timeUpDesc": "120秒チャレンジ終了。",
+    "clearedAllTitle": "全消去",
+    "clearedAllDesc": "すべての数字を消しました。",
+    "copied": "コピーしました。",
+    "copyFailed": "コピー不可：",
+    "reshuffled": "手詰まりのため並べ替えました。",
+    "errorTitle": "エラーが発生しました。",
+    "errorReload": "再読み込み",
+    "errorReset": "リセット",
+    "helpGoal": "**目標：** 合計が **10** になる数字を選んで消します。",
+    "helpControls": "**操作：** **囲む**は四角ドラッグ、**つなぐ**は隣接・斜めになぞります。",
+    "helpModes": "**モード：** **毎日**は日付シードで同盤面、**120秒**はPB推移、**禅**は時間無制限。",
+    "helpShortcut": "**キー：** 矢印移動、**Space**選択、**H**ヒント、**Z**戻す、**Ctrl+S / ⌘S**保存。",
+    "soundNote": "**音とプライバシー：** 広告なし・端末内保存のみ。マナーモードに従います。",
+    "moreApps": "TaiOneの他のアプリ ↗",
+    "gridAria": "メイク10盤面",
+    "sumLabel": "合計",
+    "sumMatch": "合計10！離すと消去",
+    "sumOver": "10超過",
+    "timedReady": "最初の操作で開始",
+    "dailyDone": "本日クリア済",
+    "newBest": "自己ベスト更新！"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "title": "텐 메이킹 그리드",
+    "modeDaily": "매일",
+    "modeTimed": "120초",
+    "modeZen": "젠",
+    "selectRect": "박스",
+    "selectChain": "연결",
+    "score": "점수",
+    "time": "시간",
+    "moves": "가능",
+    "remainingLabel": "남음",
+    "selectHint": "합이 10이 되게 선택",
+    "refillClassic": "클래식",
+    "refillDrop": "낙하",
+    "hint": "힌트",
+    "undo": "되돌",
+    "restart": "새판",
+    "restartArm": "확인?",
+    "stats": "기록",
+    "soundShort": "소리",
+    "share": "공유",
+    "bestLabel": "최고",
+    "streakLabel": "연속일",
+    "dailyLabel": "오늘 최고",
+    "pbTitle": "120초 PB 곡선",
+    "pbEmpty": "아직 120초 기록이 없습니다.",
+    "pbTimedDrop": "120초·낙하",
+    "pbTimedClassic": "120초·클래식",
+    "pbZenDrop": "젠·낙하 최고",
+    "pbZenClassic": "젠·클래식 최고",
+    "playAgain": "다시하기",
+    "noMovesTitle": "이동 불가",
+    "noMovesDesc": "합이 10인 조합이 없습니다.",
+    "timeUpTitle": "시간 종료",
+    "timeUpDesc": "120초 도전을 마쳤습니다.",
+    "clearedAllTitle": "모두 제거",
+    "clearedAllDesc": "모든 타일을 지웠습니다.",
+    "copied": "복사되었습니다.",
+    "copyFailed": "복사 실패: ",
+    "reshuffled": "조합이 없어 다시 섞었습니다.",
+    "errorTitle": "오류가 발생했습니다.",
+    "errorReload": "새로고침",
+    "errorReset": "초기화",
+    "helpGoal": "**목표:** 합이 **10**이 되는 숫자를 선택해 지웁니다.",
+    "helpControls": "**조작:** **박스**로 사각형 드래그, **연결**로 인접·대각선 드래그하세요.",
+    "helpModes": "**모드:** **매일** 같은 날짜 판, **120초** PB 그래프, **젠** 무제한 모드.",
+    "helpShortcut": "**단축키:** 방향키 이동, **Space** 선택, **H** 힌트, **Z** 되돌리기, **Ctrl+S / ⌘S** 저장.",
+    "soundNote": "**소리 및 개인정보:** 광고 없음, 모든 기록은 기기에만 저장됩니다.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "gridAria": "숫자 10 격자",
+    "sumLabel": "합계",
+    "sumMatch": "합 10! 놓으면 제거",
+    "sumOver": "10 초과",
+    "timedReady": "첫 이동 시 타이머 시작",
+    "dailyDone": "오늘 완료",
+    "newBest": "신기록!"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "title": "Cuadrícula Suma 10",
+    "modeDaily": "Diario",
+    "modeTimed": "120s",
+    "modeZen": "Zen",
+    "selectRect": "Caja",
+    "selectChain": "Cadena",
+    "score": "Puntos",
+    "time": "Tiempo",
+    "moves": "Jugadas",
+    "remainingLabel": "Quedan",
+    "selectHint": "Selecciona dígitos que sumen 10",
+    "refillClassic": "Clásico",
+    "refillDrop": "Caída",
+    "hint": "Pista",
+    "undo": "Desh.",
+    "restart": "Nuevo",
+    "restartArm": "¿Seg.?",
+    "stats": "Stats",
+    "soundShort": "Son.",
+    "share": "Comp.",
+    "bestLabel": "Mejor",
+    "streakLabel": "Racha",
+    "dailyLabel": "Hoy",
+    "pbTitle": "Curva PB 120s",
+    "pbEmpty": "Sin partidas de 120s aún.",
+    "pbTimedDrop": "120s · Caída",
+    "pbTimedClassic": "120s · Clásico",
+    "pbZenDrop": "Zen · Caída",
+    "pbZenClassic": "Zen · Clásico",
+    "playAgain": "Jugar de nuevo",
+    "noMovesTitle": "Sin jugadas",
+    "noMovesDesc": "No quedan combinaciones que sumen 10.",
+    "timeUpTitle": "Tiempo agotado",
+    "timeUpDesc": "Ronda de 120 segundos terminada.",
+    "clearedAllTitle": "Tablero limpio",
+    "clearedAllDesc": "Has despejado todas las casillas.",
+    "copied": "Copiado al portapapeles.",
+    "copyFailed": "No se pudo copiar: ",
+    "reshuffled": "Sin jugadas: fichas reordenadas.",
+    "errorTitle": "Ocurrió un error.",
+    "errorReload": "Recargar",
+    "errorReset": "Reiniciar",
+    "helpGoal": "**Objetivo:** Elige números que sumen **10** para eliminarlos.",
+    "helpControls": "**Controles:** **Caja** traza un rectángulo; **Cadena** une casillas vecinas.",
+    "helpModes": "**Modos:** **Diario** con semilla por fecha, **120s** con curva PB y **Zen** sin reloj.",
+    "helpShortcut": "**Teclado:** Flechas, **Espacio** elegir, **H** pista, **Z** deshacer, **Ctrl+S / ⌘S** guardar.",
+    "soundNote": "**Privacidad:** Sin anuncios ni cuentas. Datos solo en tu dispositivo.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "gridAria": "Cuadrícula Suma 10",
+    "sumLabel": "Suma",
+    "sumMatch": "Suma 10 — suelta",
+    "sumOver": "Más de 10",
+    "timedReady": "Inicia al mover",
+    "dailyDone": "Completado hoy",
+    "newBest": "¡Nuevo récord!"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "title": "Grade Soma 10",
+    "modeDaily": "Diário",
+    "modeTimed": "120s",
+    "modeZen": "Zen",
+    "selectRect": "Caixa",
+    "selectChain": "Trilha",
+    "score": "Pontos",
+    "time": "Tempo",
+    "moves": "Jogadas",
+    "remainingLabel": "Restam",
+    "selectHint": "Selecione números que somem 10",
+    "refillClassic": "Clássico",
+    "refillDrop": "Queda",
+    "hint": "Dica",
+    "undo": "Desf.",
+    "restart": "Novo",
+    "restartArm": "Conf.?",
+    "stats": "Dados",
+    "soundShort": "Som",
+    "share": "Part.",
+    "bestLabel": "Melhor",
+    "streakLabel": "Sequência",
+    "dailyLabel": "Hoje",
+    "pbTitle": "Curva PB 120s",
+    "pbEmpty": "Sem partidas de 120s ainda.",
+    "pbTimedDrop": "120s · Queda",
+    "pbTimedClassic": "120s · Clássico",
+    "pbZenDrop": "Zen · Queda",
+    "pbZenClassic": "Zen · Clássico",
+    "playAgain": "Jogar novamente",
+    "noMovesTitle": "Sem jogadas",
+    "noMovesDesc": "Não há combinações somando 10.",
+    "timeUpTitle": "Tempo esgotado",
+    "timeUpDesc": "Rodada de 120s concluída.",
+    "clearedAllTitle": "Grade limpa",
+    "clearedAllDesc": "Todas as peças foram eliminadas.",
+    "copied": "Copiado.",
+    "copyFailed": "Falha ao copiar: ",
+    "reshuffled": "Peças embaralhadas.",
+    "errorTitle": "Ocorreu um erro.",
+    "errorReload": "Recarregar",
+    "errorReset": "Redefinir",
+    "helpGoal": "**Objetivo:** Selecione dígitos cuja soma seja **10**.",
+    "helpControls": "**Controles:** **Caixa** arrasta retângulo; **Trilha** conecta vizinhos.",
+    "helpModes": "**Modos:** **Diário**, **120s** (curva PB) e **Zen** sem tempo.",
+    "helpShortcut": "**Atalhos:** Setas, **Espaço** selecionar, **H** dica, **Z** desfazer, **Ctrl+S / ⌘S** salvar.",
+    "soundNote": "**Privacidade:** Sem anúncios. Tudo salvo neste dispositivo.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "gridAria": "Grade Soma 10",
+    "sumLabel": "Soma",
+    "sumMatch": "Soma 10 — solte",
+    "sumOver": "Acima de 10",
+    "timedReady": "Inicia no 1º lance",
+    "dailyDone": "Concluído hoje",
+    "newBest": "Novo recorde!"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "title": "Grille Faire 10",
+    "modeDaily": "Jour",
+    "modeTimed": "120s",
+    "modeZen": "Zen",
+    "selectRect": "Cadre",
+    "selectChain": "Chaîne",
+    "score": "Score",
+    "time": "Temps",
+    "moves": "Coups",
+    "remainingLabel": "Reste",
+    "selectHint": "Sélectionnez un total de 10",
+    "refillClassic": "Classique",
+    "refillDrop": "Chute",
+    "hint": "Indice",
+    "undo": "Annul.",
+    "restart": "Nouv.",
+    "restartArm": "Sûr ?",
+    "stats": "Stats",
+    "soundShort": "Son",
+    "share": "Part.",
+    "bestLabel": "Record",
+    "streakLabel": "Série",
+    "dailyLabel": "Aujourd’hui",
+    "pbTitle": "Courbe PB 120s",
+    "pbEmpty": "Aucune partie 120s.",
+    "pbTimedDrop": "120s · Chute",
+    "pbTimedClassic": "120s · Classique",
+    "pbZenDrop": "Zen · Chute",
+    "pbZenClassic": "Zen · Classique",
+    "playAgain": "Rejouer",
+    "noMovesTitle": "Plus de coups",
+    "noMovesDesc": "Aucune combinaison ne totalise 10.",
+    "timeUpTitle": "Temps écoulé",
+    "timeUpDesc": "Partie de 120s terminée.",
+    "clearedAllTitle": "Grille vidée",
+    "clearedAllDesc": "Toutes les cases ont été effacées.",
+    "copied": "Copié.",
+    "copyFailed": "Copie impossible : ",
+    "reshuffled": "Grille remélangée.",
+    "errorTitle": "Une erreur est survenue.",
+    "errorReload": "Recharger",
+    "errorReset": "Réinitialiser",
+    "helpGoal": "**But :** Sélectionner des chiffres dont la somme vaut **10**.",
+    "helpControls": "**Contrôles :** **Cadre** trace un rectangle ; **Chaîne** relie les cases voisines.",
+    "helpModes": "**Modes :** **Jour** (même grille par date), **120s** (courbe PB) et **Zen**.",
+    "helpShortcut": "**Clavier :** Flèches, **Espace**, **H** indice, **Z** annuler, **Ctrl+S / ⌘S** sauver.",
+    "soundNote": "**Confidentialité :** Sans pub, stockage local uniquement.",
+    "moreApps": "Autres apps TaiOne ↗",
+    "gridAria": "Grille Faire 10",
+    "sumLabel": "Somme",
+    "sumMatch": "Total 10 — relâchez",
+    "sumOver": "Plus de 10",
+    "timedReady": "Démarre au 1er coup",
+    "dailyDone": "Fait aujourd’hui",
+    "newBest": "Nouveau record !"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "title": "Mach-10-Raster",
+    "modeDaily": "Täglich",
+    "modeTimed": "120s",
+    "modeZen": "Zen",
+    "selectRect": "Box",
+    "selectChain": "Kette",
+    "score": "Punkte",
+    "time": "Zeit",
+    "moves": "Züge",
+    "remainingLabel": "Rest",
+    "selectHint": "Ziffern mit Summe 10 wählen",
+    "refillClassic": "Klassik",
+    "refillDrop": "Fallen",
+    "hint": "Tipp",
+    "undo": "Zurück",
+    "restart": "Neu",
+    "restartArm": "Sicher?",
+    "stats": "Stat.",
+    "soundShort": "Ton",
+    "share": "Teilen",
+    "bestLabel": "Beste",
+    "streakLabel": "Serie",
+    "dailyLabel": "Heute",
+    "pbTitle": "120s PB-Kurve",
+    "pbEmpty": "Noch keine 120s-Runde.",
+    "pbTimedDrop": "120s · Fallen",
+    "pbTimedClassic": "120s · Klassik",
+    "pbZenDrop": "Zen · Fallen",
+    "pbZenClassic": "Zen · Klassik",
+    "playAgain": "Nochmal",
+    "noMovesTitle": "Keine Züge",
+    "noMovesDesc": "Keine Kombination ergibt 10.",
+    "timeUpTitle": "Zeit um",
+    "timeUpDesc": "120-Sekunden-Runde beendet.",
+    "clearedAllTitle": "Feld geleert",
+    "clearedAllDesc": "Alle Felder wurden entfernt.",
+    "copied": "Kopiert.",
+    "copyFailed": "Kopieren nicht möglich: ",
+    "reshuffled": "Felder neu gemischt.",
+    "errorTitle": "Ein Fehler ist aufgetreten.",
+    "errorReload": "Neu laden",
+    "errorReset": "Zurücksetzen",
+    "helpGoal": "**Ziel:** Wähle Ziffern mit der Summe **10**.",
+    "helpControls": "**Steuerung:** **Box** zieht ein Rechteck; **Kette** verbindet Nachbarfelder.",
+    "helpModes": "**Modi:** **Täglich**, **120s** (PB-Kurve) und **Zen** ohne Zeitlimit.",
+    "helpShortcut": "**Tasten:** Pfeile, **Leertaste**, **H** Tipp, **Z** Zurück, **Ctrl+S / ⌘S** sichern.",
+    "soundNote": "**Datenschutz:** Werbefrei, nur lokal gespeichert.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "gridAria": "Mach-10-Raster",
+    "sumLabel": "Summe",
+    "sumMatch": "Summe 10 — loslassen",
+    "sumOver": "Über 10",
+    "timedReady": "Startet beim ersten Zug",
+    "dailyDone": "Heute erledigt",
+    "newBest": "Neuer Rekord!"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "title": "Griglia Somma 10",
+    "modeDaily": "Giorno",
+    "modeTimed": "120s",
+    "modeZen": "Zen",
+    "selectRect": "Box",
+    "selectChain": "Catena",
+    "score": "Punti",
+    "time": "Tempo",
+    "moves": "Mosse",
+    "remainingLabel": "Resti",
+    "selectHint": "Seleziona cifre che sommano 10",
+    "refillClassic": "Classico",
+    "refillDrop": "Caduta",
+    "hint": "Aiuto",
+    "undo": "Annulla",
+    "restart": "Nuovo",
+    "restartArm": "Sicuro?",
+    "stats": "Dati",
+    "soundShort": "Suono",
+    "share": "Condiv.",
+    "bestLabel": "Record",
+    "streakLabel": "Serie",
+    "dailyLabel": "Oggi",
+    "pbTitle": "Curva PB 120s",
+    "pbEmpty": "Nessuna partita 120s.",
+    "pbTimedDrop": "120s · Caduta",
+    "pbTimedClassic": "120s · Classico",
+    "pbZenDrop": "Zen · Caduta",
+    "pbZenClassic": "Zen · Classico",
+    "playAgain": "Rigioca",
+    "noMovesTitle": "Nessuna mossa",
+    "noMovesDesc": "Non restano combinazioni da 10.",
+    "timeUpTitle": "Tempo scaduto",
+    "timeUpDesc": "Sfida 120s completata.",
+    "clearedAllTitle": "Griglia svuotata",
+    "clearedAllDesc": "Hai eliminato tutte le caselle.",
+    "copied": "Copiato.",
+    "copyFailed": "Copia fallita: ",
+    "reshuffled": "Cifre rimescolate.",
+    "errorTitle": "Errore imprevisto.",
+    "errorReload": "Ricarica",
+    "errorReset": "Reimposta",
+    "helpGoal": "**Obiettivo:** Seleziona cifre con somma **10**.",
+    "helpControls": "**Comandi:** **Box** traccia rettangoli; **Catena** collega celle vicine.",
+    "helpModes": "**Modalità:** **Giorno**, **120s** (curva PB) e **Zen**.",
+    "helpShortcut": "**Tasti:** Frecce, **Spazio**, **H** aiuto, **Z** annulla, **Ctrl+S / ⌘S** salva.",
+    "soundNote": "**Privacy:** Nessuna pubblicità, dati locali.",
+    "moreApps": "Altre app TaiOne ↗",
+    "gridAria": "Griglia Somma 10",
+    "sumLabel": "Somma",
+    "sumMatch": "Somma 10 — rilascia",
+    "sumOver": "Oltre 10",
+    "timedReady": "Inizia alla prima mossa",
+    "dailyDone": "Completato oggi",
+    "newBest": "Nuovo record!"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "title": "Сетка Сумма 10",
+    "modeDaily": "День",
+    "modeTimed": "120с",
+    "modeZen": "Дзен",
+    "selectRect": "Рамка",
+    "selectChain": "Цепь",
+    "score": "Счёт",
+    "time": "Время",
+    "moves": "Ходы",
+    "remainingLabel": "Ост.",
+    "selectHint": "Выберите цифры в сумме 10",
+    "refillClassic": "Классик",
+    "refillDrop": "Падение",
+    "hint": "Подск.",
+    "undo": "Отмена",
+    "restart": "Заново",
+    "restartArm": "Точно?",
+    "stats": "Стат.",
+    "soundShort": "Звук",
+    "share": "Подел.",
+    "bestLabel": "Рекорд",
+    "streakLabel": "Серия",
+    "dailyLabel": "Сегодня",
+    "pbTitle": "Кривая PB 120с",
+    "pbEmpty": "Нет записей за 120с.",
+    "pbTimedDrop": "120с · Падение",
+    "pbTimedClassic": "120с · Классик",
+    "pbZenDrop": "Дзен · Падение",
+    "pbZenClassic": "Дзен · Классик",
+    "playAgain": "Сыграть ещё",
+    "noMovesTitle": "Нет ходов",
+    "noMovesDesc": "Не осталось комбинаций на 10.",
+    "timeUpTitle": "Время вышло",
+    "timeUpDesc": "Раунд 120с завершён.",
+    "clearedAllTitle": "Поле очищено",
+    "clearedAllDesc": "Все клетки удалены.",
+    "copied": "Скопировано.",
+    "copyFailed": "Не удалось скопировать: ",
+    "reshuffled": "Цифры перемешаны.",
+    "errorTitle": "Произошла ошибка.",
+    "errorReload": "Обновить",
+    "errorReset": "Сброс",
+    "helpGoal": "**Цель:** Выбирайте цифры с суммой ровно **10**.",
+    "helpControls": "**Управление:** **Рамка** выделяет прямоугольник, **Цепь** соединяет соседние.",
+    "helpModes": "**Режимы:** **День**, **120с** (кривая PB) и **Дзен**.",
+    "helpShortcut": "**Клавиши:** Стрелки, **Пробел**, **H** подсказка, **Z** отмена, **Ctrl+S / ⌘S**.",
+    "soundNote": "**Приватность:** Без рекламы, всё хранится локально.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "gridAria": "Сетка Сумма 10",
+    "sumLabel": "Сумма",
+    "sumMatch": "Сумма 10 — отпустите",
+    "sumOver": "Больше 10",
+    "timedReady": "Старт с первого хода",
+    "dailyDone": "Пройдено сегодня",
+    "newBest": "Новый рекорд!"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "title": "10 Yap Izgarası",
+    "modeDaily": "Günlük",
+    "modeTimed": "120sn",
+    "modeZen": "Zen",
+    "selectRect": "Kutu",
+    "selectChain": "Zincir",
+    "score": "Skor",
+    "time": "Süre",
+    "moves": "Hamle",
+    "remainingLabel": "Kalan",
+    "selectHint": "Toplamı 10 olanları seç",
+    "refillClassic": "Klasik",
+    "refillDrop": "Düşüş",
+    "hint": "İpucu",
+    "undo": "Geri",
+    "restart": "Yeni",
+    "restartArm": "Emin?",
+    "stats": "İst.",
+    "soundShort": "Ses",
+    "share": "Paylaş",
+    "bestLabel": "En iyi",
+    "streakLabel": "Seri",
+    "dailyLabel": "Bugün",
+    "pbTitle": "120sn PB Eğrisi",
+    "pbEmpty": "Henüz 120sn kaydı yok.",
+    "pbTimedDrop": "120sn · Düşüş",
+    "pbTimedClassic": "120sn · Klasik",
+    "pbZenDrop": "Zen · Düşüş",
+    "pbZenClassic": "Zen · Klasik",
+    "playAgain": "Tekrar oyna",
+    "noMovesTitle": "Hamle kalmadı",
+    "noMovesDesc": "10 eden kombinasyon yok.",
+    "timeUpTitle": "Süre doldu",
+    "timeUpDesc": "120 saniye tamamlandı.",
+    "clearedAllTitle": "Tahta temizlendi",
+    "clearedAllDesc": "Tüm kareler silindi.",
+    "copied": "Kopyalandı.",
+    "copyFailed": "Kopyalanamadı: ",
+    "reshuffled": "Kareler karıştırıldı.",
+    "errorTitle": "Bir hata oluştu.",
+    "errorReload": "Yenile",
+    "errorReset": "Sıfırla",
+    "helpGoal": "**Amaç:** Toplamı **10** olan sayıları seçip silin.",
+    "helpControls": "**Kontrol:** **Kutu** dikdörtgen çizer, **Zincir** komşuları bağlar.",
+    "helpModes": "**Modlar:** **Günlük**, **120sn** PB eğrisi ve **Zen**.",
+    "helpShortcut": "**Tuşlar:** Oklar, **Boşluk**, **H** ipucu, **Z** geri, **Ctrl+S / ⌘S**.",
+    "soundNote": "**Gizlilik:** Reklamsız, veriler yalnızca cihazınızda kalır.",
+    "moreApps": "TaiOne uygulamaları ↗",
+    "gridAria": "10 Yap ızgarası",
+    "sumLabel": "Toplam",
+    "sumMatch": "Toplam 10 — bırak",
+    "sumOver": "10 üstü",
+    "timedReady": "İlk hamlede başlar",
+    "dailyDone": "Bugün tamamlandı",
+    "newBest": "Yeni rekor!"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "title": "شبكة اجمع 10",
+    "modeDaily": "يومي",
+    "modeTimed": "120ث",
+    "modeZen": "هادئ",
+    "selectRect": "مربع",
+    "selectChain": "سلسلة",
+    "score": "النقاط",
+    "time": "الوقت",
+    "moves": "حركات",
+    "remainingLabel": "المتبقي",
+    "selectHint": "اختر أرقامًا مجموعها 10",
+    "refillClassic": "كلاسيكي",
+    "refillDrop": "إسقاط",
+    "hint": "تلميح",
+    "undo": "تراجع",
+    "restart": "جديد",
+    "restartArm": "تأكيد؟",
+    "stats": "سجل",
+    "soundShort": "صوت",
+    "share": "مشاركة",
+    "bestLabel": "الأفضل",
+    "streakLabel": "التتابع",
+    "dailyLabel": "أفضل اليوم",
+    "pbTitle": "منحنى 120ث",
+    "pbEmpty": "لا توجد نتائج بعد.",
+    "pbTimedDrop": "120ث · إسقاط",
+    "pbTimedClassic": "120ث · كلاسيكي",
+    "pbZenDrop": "هادئ · إسقاط",
+    "pbZenClassic": "هادئ · كلاسيكي",
+    "playAgain": "العب مجددًا",
+    "noMovesTitle": "لا توجد حركات",
+    "noMovesDesc": "لا توجد مجموعات تساوي 10.",
+    "timeUpTitle": "انتهى الوقت",
+    "timeUpDesc": "اكتملت جولة 120 ثانية.",
+    "clearedAllTitle": "تم المسح",
+    "clearedAllDesc": "تم مسح كل الأرقام.",
+    "copied": "تم النسخ.",
+    "copyFailed": "تعذر النسخ: ",
+    "reshuffled": "تمت إعادة الترتيب.",
+    "errorTitle": "حدث خطأ غير متوقع.",
+    "errorReload": "إعادة تحميل",
+    "errorReset": "إعادة ضبط",
+    "helpGoal": "**الهدف:** اختر أرقامًا مجموعها **10** لحذفها.",
+    "helpControls": "**التحكم:** **مربع** للسحب المستطيل أو **سلسلة** لربط المتجاورات.",
+    "helpModes": "**الأوضاع:** **يومي** و**120ث** و**هادئ**.",
+    "helpShortcut": "**الاختصارات:** الأسهم، **مسافة**، **H** تلميح، **Ctrl+S / ⌘S**.",
+    "soundNote": "**الخصوصية:** بلا إعلانات، البيانات محلية فقط.",
+    "moreApps": "تطبيقات TaiOne الأخرى ↗",
+    "gridAria": "شبكة اجمع 10",
+    "sumLabel": "المجموع",
+    "sumMatch": "المجموع 10 — أفلت",
+    "sumOver": "أكثر من 10",
+    "timedReady": "يبدأ عند أول حركة",
+    "dailyDone": "مكتمل اليوم",
+    "newBest": "رقم قياسي جديد!"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "title": "10 बनाओ ग्रिड",
+    "modeDaily": "दैनिक",
+    "modeTimed": "120से",
+    "modeZen": "ज़ेन",
+    "selectRect": "बॉक्स",
+    "selectChain": "चेन",
+    "score": "स्कोर",
+    "time": "समय",
+    "moves": "चालें",
+    "remainingLabel": "बाकी",
+    "selectHint": "जोड़ 10 वाली संख्या चुनें",
+    "refillClassic": "क्लासिक",
+    "refillDrop": "ड्रॉप",
+    "hint": "संकेत",
+    "undo": "पूर्ववत",
+    "restart": "नया",
+    "restartArm": "पक्का?",
+    "stats": "रिकॉर्ड",
+    "soundShort": "ध्वनि",
+    "share": "शेयर",
+    "bestLabel": "सर्वश्रेष्ठ",
+    "streakLabel": "लगातार",
+    "dailyLabel": "आज",
+    "pbTitle": "120से PB ग्राफ़",
+    "pbEmpty": "अभी कोई रिकॉर्ड नहीं।",
+    "pbTimedDrop": "120से · ड्रॉप",
+    "pbTimedClassic": "120से · क्लासिक",
+    "pbZenDrop": "ज़ेन · ड्रॉप",
+    "pbZenClassic": "ज़ेन · क्लासिक",
+    "playAgain": "फिर खेलें",
+    "noMovesTitle": "कोई चाल नहीं",
+    "noMovesDesc": "10 बनाने वाला समूह नहीं बचा।",
+    "timeUpTitle": "समय समाप्त",
+    "timeUpDesc": "120 सेकंड पूर्ण।",
+    "clearedAllTitle": "बोर्ड साफ़",
+    "clearedAllDesc": "सभी संख्याएँ हटा दी गईं।",
+    "copied": "कॉपी हो गया।",
+    "copyFailed": "कॉपी असफल: ",
+    "reshuffled": "संख्याएँ पुनः मिलाई गईं।",
+    "errorTitle": "कुछ गलत हुआ।",
+    "errorReload": "रीलोड",
+    "errorReset": "रीसेट",
+    "helpGoal": "**लक्ष्य:** जिनका जोड़ **10** हो उन्हें चुनें।",
+    "helpControls": "**नियंत्रण:** **बॉक्स** से आयत और **चेन** से पास की संख्याएँ जोड़ें।",
+    "helpModes": "**मोड:** **दैनिक**, **120से** और **ज़ेन**।",
+    "helpShortcut": "**कुंजी:** तीर, **स्पेस**, **H** संकेत, **Ctrl+S / ⌘S**।",
+    "soundNote": "**गोपनीयता:** कोई विज्ञापन नहीं, डेटा स्थानीय है।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "gridAria": "10 बनाओ ग्रिड",
+    "sumLabel": "जोड़",
+    "sumMatch": "जोड़ 10 — छोड़ें",
+    "sumOver": "10 से अधिक",
+    "timedReady": "पहली चाल से शुरू",
+    "dailyDone": "आज पूर्ण",
+    "newBest": "नया रिकॉर्ड!"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "title": "১০ বানাও গ্রিড",
+    "modeDaily": "দৈনিক",
+    "modeTimed": "১২০সে",
+    "modeZen": "জেন",
+    "selectRect": "বক্স",
+    "selectChain": "চেইন",
+    "score": "স্কোর",
+    "time": "সময়",
+    "moves": "চাল",
+    "remainingLabel": "বাকি",
+    "selectHint": "যোগফল ১০ হলে মুছবে",
+    "refillClassic": "ক্লাসিক",
+    "refillDrop": "ড্রপ",
+    "hint": "ইঙ্গিত",
+    "undo": "আগের",
+    "restart": "নতুন",
+    "restartArm": "নিশ্চিত?",
+    "stats": "তথ্য",
+    "soundShort": "শব্দ",
+    "share": "শেয়ার",
+    "bestLabel": "সেরা",
+    "streakLabel": "ধারাবাহিক",
+    "dailyLabel": "আজ",
+    "pbTitle": "১২০সে PB গ্রাফ",
+    "pbEmpty": "এখনো কোনো রেকর্ড নেই।",
+    "pbTimedDrop": "১২০সে · ড্রপ",
+    "pbTimedClassic": "১২০সে · ক্লাসিক",
+    "pbZenDrop": "জেন · ড্রপ",
+    "pbZenClassic": "জেন · ক্লাসিক",
+    "playAgain": "আবার খেলুন",
+    "noMovesTitle": "আর চাল নেই",
+    "noMovesDesc": "১০ হওয়ার মতো ঘর নেই।",
+    "timeUpTitle": "সময় শেষ",
+    "timeUpDesc": "১২০ সেকেন্ড সম্পন্ন।",
+    "clearedAllTitle": "সব পরিষ্কার",
+    "clearedAllDesc": "সব সংখ্যা মুছে ফেলা হয়েছে।",
+    "copied": "কপি হয়েছে।",
+    "copyFailed": "কপি ব্যর্থ: ",
+    "reshuffled": "সংখ্যা পুনর্বিন্যাস হয়েছে।",
+    "errorTitle": "একটি ত্রুটি ঘটেছে।",
+    "errorReload": "রিলোড",
+    "errorReset": "রিসেট",
+    "helpGoal": "**লক্ষ্য:** যোগফল **১০** হয় এমন সংখ্যা বেছে নিন।",
+    "helpControls": "**নিয়ন্ত্রণ:** **বক্স** বা **চেইন** ব্যবহার করুন।",
+    "helpModes": "**মোড:** **দৈনিক**, **১২০সে** ও **জেন**।",
+    "helpShortcut": "**কিবোর্ড:** তীর, **স্পেস**, **H** ইঙ্গিত, **Ctrl+S / ⌘S**।",
+    "soundNote": "**গোপনীয়তা:** বিজ্ঞাপন নেই, তথ্য ফোনেই থাকে।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "gridAria": "১০ বানাও গ্রিড",
+    "sumLabel": "যোগফল",
+    "sumMatch": "যোগফল ১০ — ছাড়ুন",
+    "sumOver": "১০-এর বেশি",
+    "timedReady": "প্রথম চালে শুরু",
+    "dailyDone": "আজ সম্পন্ন",
+    "newBest": "নতুন রেকর্ড!"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "title": "Kisi Jumlah 10",
+    "modeDaily": "Harian",
+    "modeTimed": "120d",
+    "modeZen": "Zen",
+    "selectRect": "Kotak",
+    "selectChain": "Rantai",
+    "score": "Skor",
+    "time": "Waktu",
+    "moves": "Langkah",
+    "remainingLabel": "Sisa",
+    "selectHint": "Pilih angka berjumlah 10",
+    "refillClassic": "Klasik",
+    "refillDrop": "Jatuh",
+    "hint": "Petunjuk",
+    "undo": "Ulang",
+    "restart": "Baru",
+    "restartArm": "Yakin?",
+    "stats": "Stat.",
+    "soundShort": "Suara",
+    "share": "Bagikan",
+    "bestLabel": "Terbaik",
+    "streakLabel": "Beruntun",
+    "dailyLabel": "Hari ini",
+    "pbTitle": "Kurva PB 120d",
+    "pbEmpty": "Belum ada rekor 120d.",
+    "pbTimedDrop": "120d · Jatuh",
+    "pbTimedClassic": "120d · Klasik",
+    "pbZenDrop": "Zen · Jatuh",
+    "pbZenClassic": "Zen · Klasik",
+    "playAgain": "Main lagi",
+    "noMovesTitle": "Habis langkah",
+    "noMovesDesc": "Tidak ada kombinasi berjumlah 10.",
+    "timeUpTitle": "Waktu habis",
+    "timeUpDesc": "Sesi 120 detik selesai.",
+    "clearedAllTitle": "Papan bersih",
+    "clearedAllDesc": "Semua angka telah dihapus.",
+    "copied": "Disalin.",
+    "copyFailed": "Gagal menyalin: ",
+    "reshuffled": "Angka diacak ulang.",
+    "errorTitle": "Terjadi kesalahan.",
+    "errorReload": "Muat ulang",
+    "errorReset": "Reset",
+    "helpGoal": "**Tujuan:** Pilih angka dengan jumlah tepat **10**.",
+    "helpControls": "**Kontrol:** **Kotak** tarik persegi; **Rantai** hubungkan tetangga.",
+    "helpModes": "**Mode:** **Harian**, **120d** (kurva PB), dan **Zen**.",
+    "helpShortcut": "**Tombol:** Panah, **Spasi**, **H** petunjuk, **Z** urung, **Ctrl+S / ⌘S**.",
+    "soundNote": "**Privasi:** Tanpa iklan, tersimpan lokal.",
+    "moreApps": "Aplikasi TaiOne lain ↗",
+    "gridAria": "Kisi Jumlah 10",
+    "sumLabel": "Jumlah",
+    "sumMatch": "Jumlah 10 — lepas",
+    "sumOver": "Lebih dari 10",
+    "timedReady": "Mulai di langkah pertama",
+    "dailyDone": "Selesai hari ini",
+    "newBest": "Rekor baru!"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "title": "Lưới Cộng 10",
+    "modeDaily": "Hàng ngày",
+    "modeTimed": "120g",
+    "modeZen": "Zen",
+    "selectRect": "Khung",
+    "selectChain": "Nối",
+    "score": "Điểm",
+    "time": "Giờ",
+    "moves": "Nước",
+    "remainingLabel": "Còn",
+    "selectHint": "Chọn số có tổng bằng 10",
+    "refillClassic": "Cổ điển",
+    "refillDrop": "Rơi",
+    "hint": "Gợi ý",
+    "undo": "Hoàn",
+    "restart": "Mới",
+    "restartArm": "Chắc?",
+    "stats": "TK",
+    "soundShort": "Âm",
+    "share": "Chia sẻ",
+    "bestLabel": "Tốt nhất",
+    "streakLabel": "Chuỗi",
+    "dailyLabel": "Hôm nay",
+    "pbTitle": "Đường PB 120g",
+    "pbEmpty": "Chưa có lượt 120g.",
+    "pbTimedDrop": "120g · Rơi",
+    "pbTimedClassic": "120g · Cổ điển",
+    "pbZenDrop": "Zen · Rơi",
+    "pbZenClassic": "Zen · Cổ điển",
+    "playAgain": "Chơi lại",
+    "noMovesTitle": "Hết nước đi",
+    "noMovesDesc": "Không còn tổ hợp cộng bằng 10.",
+    "timeUpTitle": "Hết giờ",
+    "timeUpDesc": "Hoàn thành 120 giây.",
+    "clearedAllTitle": "Sạch bảng",
+    "clearedAllDesc": "Bạn đã xóa toàn bộ ô số.",
+    "copied": "Đã sao chép.",
+    "copyFailed": "Không thể sao chép: ",
+    "reshuffled": "Đã xáo trộn lại.",
+    "errorTitle": "Có lỗi xảy ra.",
+    "errorReload": "Tải lại",
+    "errorReset": "Đặt lại",
+    "helpGoal": "**Mục tiêu:** Chọn các số có tổng bằng **10**.",
+    "helpControls": "**Điều khiển:** **Khung** kéo hình chữ nhật; **Nối** trượt ô liền kề.",
+    "helpModes": "**Chế độ:** **Hàng ngày**, **120g** (đường PB) và **Zen**.",
+    "helpShortcut": "**Phím:** Mũi tên, **Space**, **H** gợi ý, **Z** hoàn tác, **Ctrl+S / ⌘S**.",
+    "soundNote": "**Riêng tư:** Không quảng cáo, lưu trên máy.",
+    "moreApps": "Ứng dụng TaiOne khác ↗",
+    "gridAria": "Lưới Cộng 10",
+    "sumLabel": "Tổng",
+    "sumMatch": "Tổng 10 — thả tay",
+    "sumOver": "Hơn 10",
+    "timedReady": "Bắt đầu khi đi nước đầu",
+    "dailyDone": "Xong hôm nay",
+    "newBest": "Kỷ lục mới!"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "title": "ตารางรวมสิบ",
+    "modeDaily": "รายวัน",
+    "modeTimed": "120วิ",
+    "modeZen": "เซน",
+    "selectRect": "กรอบ",
+    "selectChain": "ลากต่อ",
+    "score": "คะแนน",
+    "time": "เวลา",
+    "moves": "ตาเดิน",
+    "remainingLabel": "เหลือ",
+    "selectHint": "เลือกเลขที่รวมได้ 10",
+    "refillClassic": "คลาสสิก",
+    "refillDrop": "หล่นเติม",
+    "hint": "คำใบ้",
+    "undo": "ย้อน",
+    "restart": "เริ่ม",
+    "restartArm": "แน่ใจ?",
+    "stats": "สถิติ",
+    "soundShort": "เสียง",
+    "share": "แชร์",
+    "bestLabel": "ดีสุด",
+    "streakLabel": "ต่อเนื่อง",
+    "dailyLabel": "วันนี้",
+    "pbTitle": "กราฟ PB 120วิ",
+    "pbEmpty": "ยังไม่มีสถิติ 120วิ",
+    "pbTimedDrop": "120วิ · หล่น",
+    "pbTimedClassic": "120วิ · คลาสสิก",
+    "pbZenDrop": "เซน · หล่น",
+    "pbZenClassic": "เซน · คลาสสิก",
+    "playAgain": "เล่นอีกครั้ง",
+    "noMovesTitle": "ไม่มีตาเดิน",
+    "noMovesDesc": "ไม่มีชุดเลขที่รวมได้ 10",
+    "timeUpTitle": "หมดเวลา",
+    "timeUpDesc": "จบรอบ 120 วินาทีแล้ว",
+    "clearedAllTitle": "ล้างกระดานแล้ว",
+    "clearedAllDesc": "คุณลบตัวเลขครบทุกช่องแล้ว",
+    "copied": "คัดลอกแล้ว",
+    "copyFailed": "คัดลอกไม่สำเร็จ: ",
+    "reshuffled": "สลับตัวเลขใหม่แล้ว",
+    "errorTitle": "เกิดข้อผิดพลาด",
+    "errorReload": "โหลดใหม่",
+    "errorReset": "รีเซ็ต",
+    "helpGoal": "**เป้าหมาย:** เลือกตัวเลขที่รวมกันได้ **10** เพื่อลบออก",
+    "helpControls": "**วิธีเล่น:** ใช้ **กรอบ** ลากสี่เหลี่ยม หรือ **ลากต่อ** ช่องข้างเคียง",
+    "helpModes": "**โหมด:** **รายวัน**, **120วิ** (กราฟ PB) และ **เซน**",
+    "helpShortcut": "**ปุ่มลัด:** ลูกศร, **Space**, **H** คำใบ้, **Z** ย้อน, **Ctrl+S / ⌘S**",
+    "soundNote": "**ความเป็นส่วนตัว:** ไม่มีโฆษณา บันทึกในเครื่องเท่านั้น",
+    "moreApps": "แอปอื่นของ TaiOne ↗",
+    "gridAria": "ตารางรวมสิบ",
+    "sumLabel": "ผลรวม",
+    "sumMatch": "ครบ 10 — ปล่อยเพื่อลบ",
+    "sumOver": "เกิน 10",
+    "timedReady": "เริ่มจับเวลาเมื่อเดินครั้งแรก",
+    "dailyDone": "สำเร็จวันนี้",
+    "newBest": "สถิติใหม่!"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.MakeTenEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const COLS = 7;
+  const ROWS = 9;
+  const TOTAL_CELLS = COLS * ROWS;
+  const TARGET_SUM = 10;
+  const TIMED_SECONDS = 120;
+  const SCHEMA_VERSION = 1;
+  const STORAGE_KEY = 'make-ten:state:v1';
+  const MAX_UNDO = 20;
+  const MAX_TIMED_HISTORY = 30;
+  const VALID_MODES = ['daily', 'timed', 'zen'];
+  const VALID_REFILLS = ['classic', 'drop'];
+  const VALID_SELECTS = ['rect', 'chain'];
+
+  // Slightly balanced distribution favoring 1..9 playability without excessive 9s.
+  const DIGIT_POOL = [
+    1, 1, 1, 1,
+    2, 2, 2, 2,
+    3, 3, 3, 3, 3,
+    4, 4, 4, 4, 4,
+    5, 5, 5, 5,
+    6, 6, 6, 6,
+    7, 7, 7, 7,
+    8, 8, 8,
+    9, 9, 9
+  ];
+
+  function hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    const text = String(str ?? 'make-ten');
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function createRng(seedValue) {
+    let state = (typeof seedValue === 'number' ? seedValue : hashSeed(seedValue)) >>> 0;
+    if (state === 0) state = 0x6d2b79f5;
+    return {
+      next() {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      },
+      getState() {
+        return state >>> 0;
+      },
+      setState(v) {
+        state = (Number(v) >>> 0) || 0x6d2b79f5;
+      }
+    };
+  }
+
+  function randomDigit(rng) {
+    return DIGIT_POOL[Math.floor(rng.next() * DIGIT_POOL.length)];
+  }
+
+  function todayDateKey(now) {
+    const d = now instanceof Date ? now : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function isValidDateKey(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [y, m, d] = value.split('-').map(Number);
+    if (y < 2020 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+
+  function previousDateKey(dateKey) {
+    if (!isValidDateKey(dateKey)) return '';
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d - 1));
+    return dt.getUTCFullYear() + '-' +
+      String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' +
+      String(dt.getUTCDate()).padStart(2, '0');
+  }
+
+  function cloneBoard(board) {
+    return board.map(row => row.slice());
+  }
+
+  function countLiving(board) {
+    let n = 0;
+    for (let r = 0; r < board.length; r++) {
+      for (let c = 0; c < board[r].length; c++) {
+        if (board[r][c] > 0) n++;
+      }
+    }
+    return n;
+  }
+
+  function normalizeRect(a, b) {
+    return {
+      r1: Math.min(a.r, b.r),
+      c1: Math.min(a.c, b.c),
+      r2: Math.max(a.r, b.r),
+      c2: Math.max(a.c, b.c)
+    };
+  }
+
+  function rectCells(board, a, b) {
+    const { r1, c1, r2, c2 } = normalizeRect(a, b);
+    const cells = [];
+    for (let r = r1; r <= r2; r++) {
+      for (let c = c1; c <= c2; c++) {
+        const v = board[r]?.[c] || 0;
+        if (v > 0) cells.push({ r, c, v });
+      }
+    }
+    return cells;
+  }
+
+  function sumCells(cells) {
+    let s = 0;
+    for (let i = 0; i < cells.length; i++) s += cells[i].v;
+    return s;
+  }
+
+  function areAdjacent(a, b) {
+    if (!a || !b) return false;
+    const dr = Math.abs(a.r - b.r);
+    const dc = Math.abs(a.c - b.c);
+    return dr <= 1 && dc <= 1 && (dr + dc > 0);
+  }
+
+  function cellKey(r, c) {
+    return r * COLS + c;
+  }
+
+  function subsetSignature(cells) {
+    return cells.map(x => cellKey(x.r, x.c)).sort((a, b) => a - b).join(',');
+  }
+
+  function buildPrefix(board) {
+    const rows = board.length;
+    const cols = board[0].length;
+    const ps = Array.from({ length: rows + 1 }, () => new Int16Array(cols + 1));
+    const pc = Array.from({ length: rows + 1 }, () => new Int16Array(cols + 1));
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const v = board[r][c] > 0 ? board[r][c] : 0;
+        ps[r + 1][c + 1] = v + ps[r][c + 1] + ps[r + 1][c] - ps[r][c];
+        pc[r + 1][c + 1] = (v > 0 ? 1 : 0) + pc[r][c + 1] + pc[r + 1][c] - pc[r][c];
+      }
+    }
+    return { ps, pc, rows, cols };
+  }
+
+  function findRectMoves(board, limit) {
+    const cap = limit || 99;
+    const { ps, pc, rows, cols } = buildPrefix(board);
+    const seen = new Set();
+    const found = [];
+    for (let r1 = 0; r1 < rows; r1++) {
+      for (let r2 = r1; r2 < rows; r2++) {
+        for (let c1 = 0; c1 < cols; c1++) {
+          for (let c2 = c1; c2 < cols; c2++) {
+            const sum = ps[r2 + 1][c2 + 1] - ps[r1][c2 + 1] - ps[r2 + 1][c1] + ps[r1][c1];
+            if (sum > TARGET_SUM) break;
+            if (sum !== TARGET_SUM) continue;
+            const count = pc[r2 + 1][c2 + 1] - pc[r1][c2 + 1] - pc[r2 + 1][c1] + pc[r1][c1];
+            if (count < 2) continue;
+            const cells = [];
+            for (let r = r1; r <= r2; r++) {
+              for (let c = c1; c <= c2; c++) {
+                if (board[r][c] > 0) cells.push({ r, c, v: board[r][c] });
+              }
+            }
+            const sig = subsetSignature(cells);
+            if (seen.has(sig)) continue;
+            seen.add(sig);
+            found.push({
+              type: 'rect',
+              r1, c1, r2, c2,
+              area: (r2 - r1 + 1) * (c2 - c1 + 1),
+              count,
+              cells
+            });
+            if (found.length >= cap) return found;
+          }
+        }
+      }
+    }
+    return found;
+  }
+
+  const DIRS = [
+    [-1, 0], [1, 0], [0, -1], [0, 1],
+    [-1, -1], [-1, 1], [1, -1], [1, 1]
+  ];
+
+  function findChainMoves(board, limit) {
+    const cap = limit || 99;
+    const rows = board.length;
+    const cols = board[0].length;
+    const seen = new Set();
+    const found = [];
+    const visited = new Uint8Array(rows * cols);
+    const path = [];
+    const maxLen = 5; // Fast bounded DFS prefers natural human chains (2..5 tiles).
+
+    function dfs(r, c, sum) {
+      if (found.length >= cap) return;
+      if (sum === TARGET_SUM && path.length >= 2) {
+        const sig = subsetSignature(path);
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          found.push({ type: 'chain', count: path.length, cells: path.slice() });
+        }
+        return;
+      }
+      if (sum >= TARGET_SUM || path.length >= maxLen) return;
+      for (let i = 0; i < DIRS.length; i++) {
+        const nr = r + DIRS[i][0];
+        const nc = c + DIRS[i][1];
+        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+        const idx = nr * cols + nc;
+        if (visited[idx]) continue;
+        const v = board[nr][nc];
+        if (v <= 0 || sum + v > TARGET_SUM) continue;
+        visited[idx] = 1;
+        path.push({ r: nr, c: nc, v });
+        dfs(nr, nc, sum + v);
+        path.pop();
+        visited[idx] = 0;
+        if (found.length >= cap) return;
+      }
+    }
+
+    for (let r = 0; r < rows && found.length < cap; r++) {
+      for (let c = 0; c < cols && found.length < cap; c++) {
+        const v = board[r][c];
+        if (v <= 0 || v >= TARGET_SUM) continue;
+        const idx = r * cols + c;
+        visited[idx] = 1;
+        path.push({ r, c, v });
+        dfs(r, c, v);
+        path.pop();
+        visited[idx] = 0;
+      }
+    }
+    return found;
+  }
+
+  function findHint(board, selectMode) {
+    if (selectMode === 'chain') {
+      const moves = findChainMoves(board, 24);
+      if (!moves.length) return null;
+      moves.sort((a, b) => a.count - b.count);
+      return moves[0];
+    }
+    const moves = findRectMoves(board, 40);
+    if (!moves.length) return null;
+    moves.sort((a, b) => (a.area - b.area) || (a.count - b.count));
+    return moves[0];
+  }
+
+  function countMoves(board, selectMode, limit) {
+    return selectMode === 'chain'
+      ? findChainMoves(board, limit || 99).length
+      : findRectMoves(board, limit || 99).length;
+  }
+
+  function buildRawBoard(rng) {
+    const board = [];
+    for (let r = 0; r < ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < COLS; c++) row.push(randomDigit(rng));
+      board.push(row);
+    }
+    return board;
+  }
+
+  function generateBoard(seedKey) {
+    const baseSeed = hashSeed(seedKey);
+    let bestBoard = null;
+    let bestRngState = 0;
+    let bestScore = -1;
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const rng = createRng((baseSeed + attempt * 2654435761) >>> 0);
+      const board = buildRawBoard(rng);
+      const rectCount = findRectMoves(board, 25).length;
+      const chainCount = findChainMoves(board, 25).length;
+      const combined = Math.min(rectCount, 20) + Math.min(chainCount, 20);
+      if (rectCount >= 10 && chainCount >= 12) {
+        return { board, rngState: rng.getState() };
+      }
+      if (combined > bestScore) {
+        bestScore = combined;
+        bestBoard = board;
+        bestRngState = rng.getState();
+      }
+    }
+    return { board: bestBoard, rngState: bestRngState };
+  }
+
+  function applyClear(board, cells, refillMode, rngState) {
+    const next = cloneBoard(board);
+    const rng = createRng(rngState);
+    const removedSet = new Set();
+    for (let i = 0; i < cells.length; i++) {
+      const { r, c } = cells[i];
+      next[r][c] = 0;
+      removedSet.add(cellKey(r, c));
+    }
+    const animMap = new Map();
+    if (refillMode === 'drop') {
+      for (let c = 0; c < COLS; c++) {
+        const survivors = [];
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (next[r][c] > 0) survivors.push({ v: next[r][c], fromRow: r });
+        }
+        let writeRow = ROWS - 1;
+        for (let i = 0; i < survivors.length; i++) {
+          const item = survivors[i];
+          next[writeRow][c] = item.v;
+          if (writeRow !== item.fromRow) {
+            animMap.set(cellKey(writeRow, c), { delta: writeRow - item.fromRow, isNew: false });
+          }
+          writeRow--;
+        }
+        const spawnCount = writeRow + 1;
+        for (let r = writeRow; r >= 0; r--) {
+          next[r][c] = randomDigit(rng);
+          animMap.set(cellKey(r, c), { delta: spawnCount + 0.6, isNew: true });
+        }
+      }
+    }
+    return { board: next, rngState: rng.getState(), animMap, removedCount: cells.length };
+  }
+
+  function reshuffleLiving(board, rngState) {
+    const rng = createRng(rngState);
+    const coords = [];
+    const values = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (board[r][c] > 0) {
+          coords.push([r, c]);
+          values.push(board[r][c]);
+        }
+      }
+    }
+    for (let i = values.length - 1; i > 0; i--) {
+      const j = Math.floor(rng.next() * (i + 1));
+      const tmp = values[i];
+      values[i] = values[j];
+      values[j] = tmp;
+    }
+    const next = cloneBoard(board);
+    for (let i = 0; i < coords.length; i++) {
+      next[coords[i][0]][coords[i][1]] = values[i];
+    }
+    return { board: next, rngState: rng.getState() };
+  }
+
+  function ensurePlayableDrop(board, selectMode, rngState) {
+    if (countMoves(board, selectMode, 1) > 0) {
+      return { board, rngState, reshuffled: false };
+    }
+    let current = board;
+    let state = rngState;
+    for (let i = 0; i < 8; i++) {
+      const res = reshuffleLiving(current, state);
+      current = res.board;
+      state = res.rngState;
+      if (countMoves(current, selectMode, 1) > 0) {
+        return { board: current, rngState: state, reshuffled: true };
+      }
+    }
+    const regen = generateBoard('reshuffle:' + state);
+    return { board: regen.board, rngState: regen.rngState, reshuffled: true };
+  }
+
+  function createDefaultStorage() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      prefs: {
+        selectMode: 'rect',
+        sound: true,
+        refillDaily: 'classic',
+        refillTimed: 'drop',
+        refillZen: 'drop'
+      },
+      daily: {},
+      timedHistory: [],
+      timedBest: { classic: 0, drop: 0 },
+      zenBest: { classic: 0, drop: 0 },
+      streak: { count: 0, lastDate: '' },
+      activeGame: null
+    };
+  }
+
+  function isValidBoard(board) {
+    if (!Array.isArray(board) || board.length !== ROWS) return false;
+    for (let r = 0; r < ROWS; r++) {
+      if (!Array.isArray(board[r]) || board[r].length !== COLS) return false;
+      for (let c = 0; c < COLS; c++) {
+        const v = board[r][c];
+        if (!Number.isInteger(v) || v < 0 || v > 9) return false;
+      }
+    }
+    return true;
+  }
+
+  function nonNegInt(v, max) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(Math.floor(n), max ?? 999999);
+  }
+
+  function sanitizeStorage(raw) {
+    const base = createDefaultStorage();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    if (raw.prefs && typeof raw.prefs === 'object') {
+      if (VALID_SELECTS.includes(raw.prefs.selectMode)) base.prefs.selectMode = raw.prefs.selectMode;
+      if (typeof raw.prefs.sound === 'boolean') base.prefs.sound = raw.prefs.sound;
+      if (VALID_REFILLS.includes(raw.prefs.refillDaily)) base.prefs.refillDaily = raw.prefs.refillDaily;
+      if (VALID_REFILLS.includes(raw.prefs.refillTimed)) base.prefs.refillTimed = raw.prefs.refillTimed;
+      if (VALID_REFILLS.includes(raw.prefs.refillZen)) base.prefs.refillZen = raw.prefs.refillZen;
+    }
+    if (raw.daily && typeof raw.daily === 'object' && !Array.isArray(raw.daily)) {
+      const entries = Object.entries(raw.daily)
+        .filter(([k, v]) => isValidDateKey(k) && v && typeof v === 'object')
+        .sort(([a], [b]) => b.localeCompare(a))
+        .slice(0, 90);
+      for (const [k, v] of entries) {
+        base.daily[k] = {
+          classic: nonNegInt(v.classic, TOTAL_CELLS),
+          drop: nonNegInt(v.drop, 99999),
+          completed: Boolean(v.completed)
+        };
+      }
+    }
+    if (Array.isArray(raw.timedHistory)) {
+      base.timedHistory = raw.timedHistory
+        .filter(item => item && typeof item === 'object' && VALID_REFILLS.includes(item.refill))
+        .map(item => ({
+          score: nonNegInt(item.score, 99999),
+          refill: item.refill,
+          at: typeof item.at === 'string' && /^\d{4}-\d{2}-\d{2}/.test(item.at) ? item.at.slice(0, 10) : todayDateKey()
+        }))
+        .slice(-MAX_TIMED_HISTORY);
+    }
+    if (raw.timedBest && typeof raw.timedBest === 'object') {
+      base.timedBest.classic = nonNegInt(raw.timedBest.classic, 99999);
+      base.timedBest.drop = nonNegInt(raw.timedBest.drop, 99999);
+    }
+    if (raw.zenBest && typeof raw.zenBest === 'object') {
+      base.zenBest.classic = nonNegInt(raw.zenBest.classic, TOTAL_CELLS);
+      base.zenBest.drop = nonNegInt(raw.zenBest.drop, 99999);
+    }
+    if (raw.streak && typeof raw.streak === 'object') {
+      base.streak.count = nonNegInt(raw.streak.count, 9999);
+      base.streak.lastDate = isValidDateKey(raw.streak.lastDate) ? raw.streak.lastDate : '';
+    }
+    if (raw.activeGame && typeof raw.activeGame === 'object') {
+      const g = raw.activeGame;
+      if (VALID_MODES.includes(g.mode) && VALID_REFILLS.includes(g.refill) && isValidBoard(g.board)) {
+        base.activeGame = {
+          mode: g.mode,
+          refill: g.refill,
+          dateKey: isValidDateKey(g.dateKey) ? g.dateKey : todayDateKey(),
+          board: g.board,
+          rngState: (Number(g.rngState) >>> 0) || 0x6d2b79f5,
+          score: nonNegInt(g.score, 99999),
+          clears: nonNegInt(g.clears, 99999),
+          timeLeft: g.mode === 'timed' ? Math.max(0, Math.min(TIMED_SECONDS, Number(g.timeLeft) || TIMED_SECONDS)) : 0,
+          started: Boolean(g.started),
+          finished: Boolean(g.finished),
+          finishReason: typeof g.finishReason === 'string' ? g.finishReason.slice(0, 20) : ''
+        };
+      }
+    }
+    return base;
+  }
+
+  function parseHash(hashStr) {
+    const out = {};
+    if (typeof hashStr !== 'string' || hashStr.length < 2) return out;
+    const raw = hashStr.startsWith('#') ? hashStr.slice(1) : hashStr;
+    let params;
+    try { params = new URLSearchParams(raw); } catch { return out; }
+    const mode = params.get('mode');
+    if (VALID_MODES.includes(mode)) out.mode = mode;
+    const refill = params.get('refill');
+    if (VALID_REFILLS.includes(refill)) out.refill = refill;
+    const date = params.get('date');
+    if (isValidDateKey(date)) out.date = date;
+    return out;
+  }
+
+  function buildShareUrl(baseOriginPath, opts) {
+    const cleanBase = String(baseOriginPath || 'https://peterkuo.github.io/make-ten/').split('#')[0].split('?')[0];
+    const normalizedBase = cleanBase.endsWith('/index.html')
+      ? cleanBase.slice(0, -10)
+      : (cleanBase.endsWith('/') ? cleanBase : cleanBase + '/');
+    const parts = [];
+    if (opts?.mode && VALID_MODES.includes(opts.mode)) parts.push('mode=' + opts.mode);
+    if (opts?.mode === 'daily' && isValidDateKey(opts.date)) parts.push('date=' + opts.date);
+    if (opts?.refill && VALID_REFILLS.includes(opts.refill)) parts.push('refill=' + opts.refill);
+    return normalizedBase + (parts.length ? '#' + parts.join('&') : '');
+  }
+
+  function buildProgressBar(cleared, total) {
+    const segments = 7;
+    const ratio = total > 0 ? Math.max(0, Math.min(1, cleared / total)) : 0;
+    const filled = Math.round(ratio * segments);
+    return '■'.repeat(filled) + '□'.repeat(segments - filled);
+  }
+
+  function buildShareText(opts) {
+    const title = opts.title || 'Make 10 Grid';
+    const modeLabel = opts.modeLabel || opts.mode;
+    const refillLabel = opts.refillLabel || opts.refill;
+    const lines = [];
+    if (opts.mode === 'daily') {
+      lines.push(title + ' · ' + modeLabel + ' ' + opts.date + ' (' + refillLabel + ')');
+      if (opts.refill === 'classic') {
+        lines.push(buildProgressBar(opts.score, TOTAL_CELLS) + ' ' + opts.score + '/' + TOTAL_CELLS);
+      } else {
+        lines.push((opts.scoreLabel || 'Score') + ': ' + opts.score);
+      }
+    } else if (opts.mode === 'timed') {
+      lines.push(title + ' · ' + modeLabel + ' (' + refillLabel + ')');
+      lines.push((opts.scoreLabel || 'Score') + ': ' + opts.score + (opts.isBest ? ' ★ PB' : ''));
+    } else {
+      lines.push(title + ' · ' + modeLabel + ' (' + refillLabel + ')');
+      lines.push((opts.scoreLabel || 'Score') + ': ' + opts.score);
+    }
+    if (opts.url) lines.push(opts.url);
+    return lines.join('\n');
+  }
+
+  function computePBSeries(history, refillMode) {
+    const filtered = (Array.isArray(history) ? history : [])
+      .filter(h => h && h.refill === refillMode && Number.isFinite(h.score));
+    let runningBest = 0;
+    const points = filtered.map((item, idx) => {
+      if (item.score > runningBest) runningBest = item.score;
+      return { index: idx, score: item.score, pb: runningBest, at: item.at || '' };
+    });
+    return {
+      points,
+      best: runningBest,
+      latest: points.length ? points[points.length - 1].score : 0,
+      count: points.length
+    };
+  }
+
+  return {
+    COLS,
+    ROWS,
+    TOTAL_CELLS,
+    TARGET_SUM,
+    TIMED_SECONDS,
+    SCHEMA_VERSION,
+    STORAGE_KEY,
+    MAX_UNDO,
+    MAX_TIMED_HISTORY,
+    VALID_MODES,
+    VALID_REFILLS,
+    VALID_SELECTS,
+    hashSeed,
+    createRng,
+    randomDigit,
+    todayDateKey,
+    isValidDateKey,
+    previousDateKey,
+    cloneBoard,
+    countLiving,
+    normalizeRect,
+    rectCells,
+    sumCells,
+    areAdjacent,
+    cellKey,
+    findRectMoves,
+    findChainMoves,
+    findHint,
+    countMoves,
+    generateBoard,
+    applyClear,
+    reshuffleLiving,
+    ensurePlayableDrop,
+    createDefaultStorage,
+    sanitizeStorage,
+    parseHash,
+    buildShareUrl,
+    buildProgressBar,
+    buildShareText,
+    computePBSeries
+  };
+});
+</script>
+<script>
+'use strict';
+
+(() => {
+  const E = window.MakeTenEngine;
+  if (!E) throw Error('MakeTenEngine missing');
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const LANG_KEY = 'make-ten:lang';
+  const HELP_BOLD_KEYS = new Set(['helpGoal', 'helpControls', 'helpModes', 'helpShortcut', 'soundNote']);
+
+  const state = {
+    lang: 'zh-TW',
+    langPref: 'auto',
+    store: E.createDefaultStorage(),
+    mode: 'daily',
+    refill: 'classic',
+    dateKey: E.todayDateKey(),
+    selectMode: 'rect',
+    board: [],
+    rngState: 0,
+    score: 0,
+    clears: 0,
+    timeLeft: E.TIMED_SECONDS,
+    timerRunning: false,
+    timerStarted: false,
+    finished: false,
+    finishReason: '',
+    isNewBest: false,
+    undoStack: [],
+    hint: null,
+    movesCount: 0,
+    curveRefill: 'drop',
+    // Selection state
+    dragging: false,
+    pointerId: null,
+    anchor: null,
+    currentCell: null,
+    chain: [],
+    tapAnchor: null, // For two-tap rectangle selection & keyboard selection
+    focusCell: { r: 0, c: 0 },
+    restartArmed: false,
+    restartTimer: 0,
+    timerId: 0,
+    toastTimer: 0,
+    toastFadeTimer: 0,
+    audioCtx: null,
+    lastTickAt: 0,
+    clearingLock: false,
+    tileEls: [] // 2D array [r][c]
+  };
+
+  const els = {};
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function safeStorageGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+
+  function safeStorageSet(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  }
+
+  function safeStorageRemove(key) {
+    try { localStorage.removeItem(key); } catch { /* ignore restricted storage */ }
+  }
+
+  function loadStore() {
+    const raw = safeStorageGet(E.STORAGE_KEY);
+    if (!raw) return E.createDefaultStorage();
+    try {
+      return E.sanitizeStorage(JSON.parse(raw));
+    } catch {
+      return E.createDefaultStorage();
+    }
+  }
+
+  function saveStore() {
+    state.store.schemaVersion = E.SCHEMA_VERSION;
+    state.store.prefs.selectMode = state.selectMode;
+    if (state.mode === 'daily') state.store.prefs.refillDaily = state.refill;
+    if (state.mode === 'timed') state.store.prefs.refillTimed = state.refill;
+    if (state.mode === 'zen') state.store.prefs.refillZen = state.refill;
+    state.store.activeGame = {
+      mode: state.mode,
+      refill: state.refill,
+      dateKey: state.dateKey,
+      board: state.board,
+      rngState: state.rngState,
+      score: state.score,
+      clears: state.clears,
+      timeLeft: state.mode === 'timed' ? Math.max(0, Math.round(state.timeLeft)) : 0,
+      started: state.timerStarted,
+      finished: state.finished,
+      finishReason: state.finishReason
+    };
+    safeStorageSet(E.STORAGE_KEY, JSON.stringify(state.store));
+  }
+
+  function msg(key) {
+    const dict = messages[state.lang] || messages.en;
+    return dict[key] ?? messages.en[key] ?? key;
+  }
+
+  function setFormattedText(el, rawText) {
+    if (!el) return;
+    const text = String(rawText || '');
+    el.replaceChildren();
+    const parts = text.split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        el.append(strong);
+      } else if (part) {
+        el.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  function renderVersionBadge() {
+    if (!els.version) return;
+    els.version.replaceChildren();
+    const releaseText = (typeof RELEASE === 'string' && RELEASE) ? RELEASE : 'v001';
+    els.version.append(document.createTextNode(releaseText + ' · Beta '));
+    const byline = document.createElement('span');
+    byline.className = 'byline';
+    byline.textContent = 'by TaiOne';
+    els.version.append(byline);
+  }
+
+  function populateLanguageSelect() {
+    const sel = els.language;
+    sel.replaceChildren();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = 'auto';
+    autoOpt.textContent = msg('auto');
+    sel.append(autoOpt);
+    for (const [code, dict] of Object.entries(messages)) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = dict.name || code;
+      sel.append(opt);
+    }
+    sel.value = state.langPref;
+  }
+
+  function applyLanguage(pref) {
+    state.langPref = pref || 'auto';
+    const nextLang = state.langPref === 'auto'
+      ? detectLanguage(navigator.languages, navigator.language)
+      : (messages[state.langPref] ? state.langPref : 'en');
+    state.lang = nextLang;
+    document.documentElement.lang = nextLang;
+    document.documentElement.dir = nextLang === 'ar' ? 'rtl' : 'ltr';
+    document.title = msg('title');
+
+    populateLanguageSelect();
+    els.language.setAttribute('aria-label', msg('language'));
+    els.help.setAttribute('aria-label', msg('help'));
+    els.close.setAttribute('aria-label', msg('close'));
+    els.resultClose.setAttribute('aria-label', msg('close'));
+    els.statsClose.setAttribute('aria-label', msg('close'));
+    els.boardGrid.setAttribute('aria-label', msg('gridAria'));
+    els.hintBtn.setAttribute('aria-label', msg('hint'));
+    els.undoBtn.setAttribute('aria-label', msg('undo'));
+    els.restartBtn.setAttribute('aria-label', msg('restart'));
+    els.statsBtn.setAttribute('aria-label', msg('stats'));
+    els.soundBtn.setAttribute('aria-label', msg('soundShort'));
+    els.shareBtn.setAttribute('aria-label', msg('share'));
+    els.moreApps.setAttribute('aria-label', msg('moreApps'));
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (!key) continue;
+      if (HELP_BOLD_KEYS.has(key)) setFormattedText(node, msg(key));
+      else node.textContent = msg(key);
+    }
+
+    renderVersionBadge();
+    updateUI();
+  }
+
+  function showToast(text, durationMs = 1900) {
+    if (!els.toast) return;
+    clearTimeout(state.toastTimer);
+    clearTimeout(state.toastFadeTimer);
+    els.toast.textContent = text;
+    els.toast.hidden = false;
+    els.toast.classList.remove('is-fading');
+    state.toastFadeTimer = setTimeout(() => {
+      els.toast.classList.add('is-fading');
+    }, Math.max(400, durationMs - 240));
+    state.toastTimer = setTimeout(() => {
+      els.toast.hidden = true;
+      els.toast.classList.remove('is-fading');
+    }, durationMs);
+  }
+
+  // Gentle wooden marimba tone — created lazily only after interaction, zero keep-alive nodes.
+  function playTone(kind, count) {
+    if (!state.store.prefs.sound) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!state.audioCtx) state.audioCtx = new AudioCtx();
+      const ctx = state.audioCtx;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      if (kind === 'clear') {
+        const baseFreq = 392 + Math.min(4, Math.max(0, (count || 2) - 2)) * 55;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.08);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.075, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (kind === 'over') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(196, now);
+        osc.frequency.linearRampToValueAtTime(165, now + 0.08);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.04, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (kind === 'finish') {
+        [392, 493.88, 587.33].forEach((freq, i) => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.value = freq;
+          o.connect(g);
+          g.connect(ctx.destination);
+          const t = now + i * 0.085;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.06, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+          o.start(t);
+          o.stop(t + 0.26);
+        });
+        osc.disconnect();
+        gain.disconnect();
+      }
+    } catch { /* audio restricted or unavailable */ }
+  }
+
+  function formatTime(sec) {
+    const clamped = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(clamped / 60);
+    const s = clamped % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function defaultRefillForMode(mode) {
+    if (mode === 'daily') return state.store.prefs.refillDaily || 'classic';
+    if (mode === 'timed') return state.store.prefs.refillTimed || 'drop';
+    return state.store.prefs.refillZen || 'drop';
+  }
+
+  function seedKeyForRound(mode, dateKey) {
+    if (mode === 'daily') return 'daily:' + dateKey;
+    return mode + ':' + Date.now() + ':' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function buildBoardDom() {
+    els.boardGrid.replaceChildren();
+    state.tileEls = [];
+    for (let r = 0; r < E.ROWS; r++) {
+      const rowEls = [];
+      for (let c = 0; c < E.COLS; c++) {
+        const el = document.createElement('div');
+        el.className = 'tile';
+        el.setAttribute('role', 'gridcell');
+        el.dataset.r = String(r);
+        el.dataset.c = String(c);
+        els.boardGrid.append(el);
+        rowEls.push(el);
+      }
+      state.tileEls.push(rowEls);
+    }
+  }
+
+  function renderBoard(animMap) {
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (let r = 0; r < E.ROWS; r++) {
+      for (let c = 0; c < E.COLS; c++) {
+        const el = state.tileEls[r]?.[c];
+        if (!el) continue;
+        const v = state.board[r][c];
+        el.textContent = v > 0 ? String(v) : '';
+        el.dataset.empty = v > 0 ? 'false' : 'true';
+        el.setAttribute('aria-label', v > 0 ? String(v) : '');
+        el.classList.remove('is-selected', 'is-match', 'is-over', 'is-hint', 'is-clearing', 'is-dropping');
+        el.style.transform = '';
+        el.style.opacity = '';
+        const isFocus = r === state.focusCell.r && c === state.focusCell.c &&
+          document.activeElement === els.boardGrid;
+        el.classList.toggle('is-focus', isFocus);
+
+        if (animMap && !reduceMotion) {
+          const anim = animMap.get(E.cellKey(r, c));
+          if (anim) {
+            el.style.transform = `translateY(${-anim.delta * 100}%)`;
+            if (anim.isNew) el.style.opacity = '0.25';
+            void el.offsetHeight; // commit starting offset for transition
+            requestAnimationFrame(() => {
+              el.classList.add('is-dropping');
+              el.style.transform = '';
+              el.style.opacity = '';
+            });
+          }
+        }
+      }
+    }
+    renderHintOverlay();
+    renderSelectionVisuals();
+  }
+
+  function getActiveSelectionCells() {
+    if (state.selectMode === 'rect') {
+      const a = state.dragging ? state.anchor : state.tapAnchor;
+      const b = state.dragging ? state.currentCell : state.tapAnchor;
+      if (!a || !b) return [];
+      return E.rectCells(state.board, a, b);
+    }
+    return state.chain
+      .map(pt => ({ r: pt.r, c: pt.c, v: state.board[pt.r]?.[pt.c] || 0 }))
+      .filter(pt => pt.v > 0);
+  }
+
+  function cellCenterSvg(r, c) {
+    return {
+      x: (c + 0.5) * 100,
+      y: (r + 0.5) * 100
+    };
+  }
+
+  function renderSelectionVisuals() {
+    const cells = getActiveSelectionCells();
+    const sum = E.sumCells(cells);
+    const visualState = cells.length === 0 ? 'idle' : (sum === E.TARGET_SUM ? 'match' : (sum > E.TARGET_SUM ? 'over' : 'active'));
+
+    // Reset highlight classes
+    for (let r = 0; r < E.ROWS; r++) {
+      for (let c = 0; c < E.COLS; c++) {
+        state.tileEls[r]?.[c]?.classList.remove('is-selected', 'is-match', 'is-over');
+      }
+    }
+
+    if (cells.length > 0) {
+      const cls = visualState === 'match' ? 'is-match' : (visualState === 'over' ? 'is-over' : 'is-selected');
+      for (const cell of cells) {
+        state.tileEls[cell.r]?.[cell.c]?.classList.add(cls);
+      }
+    }
+
+    // Rectangle overlay
+    if (state.selectMode === 'rect' && state.dragging && state.anchor && state.currentCell) {
+      const { r1, c1, r2, c2 } = E.normalizeRect(state.anchor, state.currentCell);
+      const tl = state.tileEls[r1]?.[c1];
+      const br = state.tileEls[r2]?.[c2];
+      if (tl && br) {
+        const frameRect = els.boardFrame.getBoundingClientRect();
+        const aRect = tl.getBoundingClientRect();
+        const bRect = br.getBoundingClientRect();
+        els.selectOverlay.hidden = false;
+        els.selectOverlay.dataset.state = visualState;
+        els.selectOverlay.style.left = (aRect.left - frameRect.left - 2) + 'px';
+        els.selectOverlay.style.top = (aRect.top - frameRect.top - 2) + 'px';
+        els.selectOverlay.style.width = (bRect.right - aRect.left + 4) + 'px';
+        els.selectOverlay.style.height = (bRect.bottom - aRect.top + 4) + 'px';
+      }
+    } else {
+      els.selectOverlay.hidden = true;
+    }
+
+    // Chain SVG polyline overlay
+    els.chainOverlay.replaceChildren();
+    if (state.selectMode === 'chain' && state.chain.length > 1) {
+      const poly = document.createElementNS(SVG_NS, 'polyline');
+      poly.setAttribute('points', state.chain.map(pt => {
+        const p = cellCenterSvg(pt.r, pt.c);
+        return p.x.toFixed(1) + ',' + p.y.toFixed(1);
+      }).join(' '));
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', visualState === 'match' ? '#286448' : (visualState === 'over' ? '#9b4536' : '#355e4d'));
+      poly.setAttribute('stroke-width', '14');
+      poly.setAttribute('stroke-linecap', 'round');
+      poly.setAttribute('stroke-linejoin', 'round');
+      poly.setAttribute('stroke-opacity', '0.52');
+      els.chainOverlay.append(poly);
+    }
+
+    // Sum meter (fixed height, never shifts layout)
+    els.sumMeter.dataset.state = visualState;
+    if (visualState === 'idle') {
+      els.sumLabel.textContent = msg('selectHint');
+      els.sumValue.textContent = '—';
+    } else if (visualState === 'match') {
+      els.sumLabel.textContent = msg('sumMatch');
+      els.sumValue.textContent = String(sum);
+    } else if (visualState === 'over') {
+      els.sumLabel.textContent = msg('sumOver');
+      els.sumValue.textContent = String(sum);
+    } else {
+      els.sumLabel.textContent = msg('sumLabel');
+      els.sumValue.textContent = String(sum);
+    }
+  }
+
+  function renderHintOverlay() {
+    els.hintOverlay.replaceChildren();
+    for (let r = 0; r < E.ROWS; r++) {
+      for (let c = 0; c < E.COLS; c++) {
+        state.tileEls[r]?.[c]?.classList.remove('is-hint');
+      }
+    }
+    if (!state.hint || !Array.isArray(state.hint.cells)) return;
+    for (const cell of state.hint.cells) {
+      state.tileEls[cell.r]?.[cell.c]?.classList.add('is-hint');
+    }
+    if (state.hint.type === 'chain' && state.hint.cells.length > 1) {
+      // Draw short gap connectors strictly between tile outer edges in uniform 700x900 SVG units.
+      for (let i = 1; i < state.hint.cells.length; i++) {
+        const a = cellCenterSvg(state.hint.cells[i - 1].r, state.hint.cells[i - 1].c);
+        const b = cellCenterSvg(state.hint.cells[i].r, state.hint.cells[i].c);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const padX = dx === 0 ? 0 : Math.sign(dx) * 44;
+        const padY = dy === 0 ? 0 : Math.sign(dy) * 44;
+        const seg = document.createElementNS(SVG_NS, 'line');
+        seg.setAttribute('x1', (a.x + padX).toFixed(1));
+        seg.setAttribute('y1', (a.y + padY).toFixed(1));
+        seg.setAttribute('x2', (b.x - padX).toFixed(1));
+        seg.setAttribute('y2', (b.y - padY).toFixed(1));
+        seg.setAttribute('stroke', '#355e4d');
+        seg.setAttribute('stroke-width', '9');
+        seg.setAttribute('stroke-linecap', 'round');
+        seg.setAttribute('stroke-opacity', '0.68');
+        els.hintOverlay.append(seg);
+      }
+    }
+  }
+
+  function updateMovesCount() {
+    state.movesCount = E.countMoves(state.board, state.selectMode, 99);
+  }
+
+  function updateUI() {
+    // Mode tabs
+    els.modeDaily.setAttribute('aria-selected', String(state.mode === 'daily'));
+    els.modeTimed.setAttribute('aria-selected', String(state.mode === 'timed'));
+    els.modeZen.setAttribute('aria-selected', String(state.mode === 'zen'));
+
+    // Select & refill segmented toggles
+    els.selectRect.setAttribute('aria-pressed', String(state.selectMode === 'rect'));
+    els.selectChain.setAttribute('aria-pressed', String(state.selectMode === 'chain'));
+    els.refillClassic.setAttribute('aria-pressed', String(state.refill === 'classic'));
+    els.refillDrop.setAttribute('aria-pressed', String(state.refill === 'drop'));
+
+    // HUD
+    els.statPrimaryLabel.textContent = msg('score');
+    els.statPrimary.textContent = String(state.score);
+
+    if (state.mode === 'timed') {
+      els.statSecondaryLabel.textContent = msg('time');
+      els.statSecondary.textContent = formatTime(state.timeLeft);
+      els.statSecondary.classList.toggle('is-urgent', state.timerStarted && state.timeLeft <= 15);
+    } else {
+      els.statSecondaryLabel.textContent = msg('remainingLabel');
+      els.statSecondary.textContent = String(E.countLiving(state.board));
+      els.statSecondary.classList.remove('is-urgent');
+    }
+    els.statMoves.textContent = state.movesCount >= 99 ? '99+' : String(state.movesCount);
+
+    // Meta line
+    if (state.mode === 'daily') {
+      const done = Boolean(state.store.daily[state.dateKey]?.completed);
+      const streak = state.store.streak.count;
+      const parts = [state.dateKey];
+      if (done) parts.push(msg('dailyDone'));
+      if (streak > 0) parts.push(msg('streakLabel') + ' ' + streak);
+      els.modeMetaText.textContent = parts.join(' · ');
+    } else if (state.mode === 'timed') {
+      const best = state.store.timedBest[state.refill] || 0;
+      els.modeMetaText.textContent = state.timerStarted
+        ? msg('bestLabel') + ' ' + best
+        : msg('timedReady') + (best > 0 ? ' · ' + msg('bestLabel') + ' ' + best : '');
+    } else {
+      const best = state.store.zenBest[state.refill] || 0;
+      els.modeMetaText.textContent = best > 0 ? msg('bestLabel') + ' ' + best : '';
+    }
+
+    // Undo button: disabled in timed mode or when stack empty
+    els.undoBtn.disabled = state.mode === 'timed' || state.undoStack.length === 0 || state.finished;
+    els.hintBtn.disabled = state.finished || state.movesCount === 0;
+
+    // Sound icon
+    const on = Boolean(state.store.prefs.sound);
+    els.soundBtn.setAttribute('aria-pressed', String(on));
+    els.soundIconOn.hidden = !on;
+    els.soundIconOff.hidden = on;
+
+    // Restart armed state
+    els.restartBtn.setAttribute('aria-pressed', String(state.restartArmed));
+    els.restartLabel.textContent = state.restartArmed ? msg('restartArm') : msg('restart');
+
+    window.__makeTenCanUpdate = () => !state.timerRunning && state.score === 0;
+  }
+
+  function clearSelection() {
+    state.dragging = false;
+    state.pointerId = null;
+    state.anchor = null;
+    state.currentCell = null;
+    state.chain = [];
+    state.tapAnchor = null;
+    renderSelectionVisuals();
+  }
+
+  function disarmRestart() {
+    state.restartArmed = false;
+    clearTimeout(state.restartTimer);
+    if (els.restartBtn) {
+      els.restartBtn.setAttribute('aria-pressed', 'false');
+      els.restartLabel.textContent = msg('restart');
+    }
+  }
+
+  function stopTimer() {
+    state.timerRunning = false;
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = 0;
+    }
+  }
+
+  function startTimerIfNeeded() {
+    if (state.mode !== 'timed' || state.finished || state.timerRunning) return;
+    if (els.helpDialog.open || els.statsDialog.open || els.resultDialog.open) return;
+    state.timerStarted = true;
+    state.timerRunning = true;
+    state.lastTickAt = Date.now();
+    updateUI();
+    state.timerId = setInterval(() => {
+      if (!state.timerRunning || document.hidden || els.helpDialog.open || els.statsDialog.open || els.resultDialog.open) {
+        state.lastTickAt = Date.now();
+        return;
+      }
+      const now = Date.now();
+      const dt = Math.min(1.5, Math.max(0, (now - state.lastTickAt) / 1000));
+      state.lastTickAt = now;
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+      els.statSecondary.textContent = formatTime(state.timeLeft);
+      els.statSecondary.classList.toggle('is-urgent', state.timeLeft <= 15);
+      if (state.timeLeft <= 0) {
+        finishRound('timeUp');
+      }
+    }, 120);
+  }
+
+  function pauseTimerForOverlay() {
+    if (state.timerRunning) {
+      state.lastTickAt = Date.now();
+    }
+  }
+
+  function startRound(mode, refill, dateKey) {
+    stopTimer();
+    disarmRestart();
+    state.mode = E.VALID_MODES.includes(mode) ? mode : 'daily';
+    state.refill = E.VALID_REFILLS.includes(refill) ? refill : defaultRefillForMode(state.mode);
+    state.dateKey = E.isValidDateKey(dateKey) ? dateKey : E.todayDateKey();
+    const gen = E.generateBoard(seedKeyForRound(state.mode, state.dateKey));
+    state.board = gen.board;
+    state.rngState = gen.rngState;
+    state.score = 0;
+    state.clears = 0;
+    state.timeLeft = E.TIMED_SECONDS;
+    state.timerStarted = false;
+    state.finished = false;
+    state.finishReason = '';
+    state.isNewBest = false;
+    state.undoStack = [];
+    state.hint = null;
+    clearSelection();
+    updateMovesCount();
+    renderBoard();
+    updateUI();
+    saveStore();
+  }
+
+  function recordCompletion() {
+    state.isNewBest = false;
+    if (state.mode === 'daily') {
+      const prev = state.store.daily[state.dateKey] || { classic: 0, drop: 0, completed: false };
+      if (state.score > (prev[state.refill] || 0)) {
+        prev[state.refill] = state.score;
+        state.isNewBest = true;
+      }
+      prev.completed = true;
+      state.store.daily[state.dateKey] = prev;
+      if (state.store.streak.lastDate !== state.dateKey) {
+        const yest = E.previousDateKey(state.dateKey);
+        state.store.streak.count = state.store.streak.lastDate === yest
+          ? state.store.streak.count + 1
+          : 1;
+        state.store.streak.lastDate = state.dateKey;
+      }
+    } else if (state.mode === 'timed') {
+      const bestBefore = state.store.timedBest[state.refill] || 0;
+      if (state.score > bestBefore) {
+        state.store.timedBest[state.refill] = state.score;
+        state.isNewBest = true;
+      }
+      state.store.timedHistory.push({
+        score: state.score,
+        refill: state.refill,
+        at: E.todayDateKey()
+      });
+      if (state.store.timedHistory.length > E.MAX_TIMED_HISTORY) {
+        state.store.timedHistory = state.store.timedHistory.slice(-E.MAX_TIMED_HISTORY);
+      }
+    } else {
+      const bestBefore = state.store.zenBest[state.refill] || 0;
+      if (state.score > bestBefore) {
+        state.store.zenBest[state.refill] = state.score;
+        state.isNewBest = true;
+      }
+    }
+  }
+
+  function updateBestLive() {
+    if (state.mode === 'daily') {
+      const prev = state.store.daily[state.dateKey] || { classic: 0, drop: 0, completed: false };
+      if (state.score > (prev[state.refill] || 0)) {
+        prev[state.refill] = state.score;
+        state.store.daily[state.dateKey] = prev;
+      }
+    } else if (state.mode === 'zen') {
+      if (state.score > (state.store.zenBest[state.refill] || 0)) {
+        state.store.zenBest[state.refill] = state.score;
+      }
+    }
+  }
+
+  function finishRound(reason) {
+    if (state.finished) return;
+    stopTimer();
+    clearSelection();
+    state.hint = null;
+    state.finished = true;
+    state.finishReason = reason;
+    recordCompletion();
+    saveStore();
+    updateUI();
+    playTone('finish');
+    openResultDialog();
+  }
+
+  function renderPBCurve(svgEl, metaEl, emptyEl, refillMode) {
+    if (!svgEl) return;
+    svgEl.replaceChildren();
+    const series = E.computePBSeries(state.store.timedHistory, refillMode);
+    if (metaEl) {
+      metaEl.textContent = series.count > 0
+        ? msg('bestLabel') + ' ' + series.best + ' · ' + series.count
+        : '';
+    }
+    if (emptyEl) emptyEl.hidden = series.count > 0;
+    if (series.count === 0) return;
+
+    const W = 280, H = 96, PL = 18, PR = 14, PT = 14, PB = 18;
+    const iw = W - PL - PR;
+    const ih = H - PT - PB;
+    const maxVal = Math.max(10, ...series.points.map(p => p.score));
+    const xOf = idx => series.points.length === 1 ? PL + iw / 2 : PL + (idx / (series.points.length - 1)) * iw;
+    const yOf = val => PT + ih - (val / maxVal) * ih;
+
+    // Subtle horizontal grid lines
+    for (const frac of [0, 0.5, 1]) {
+      const y = PT + ih * (1 - frac);
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', String(PL));
+      line.setAttribute('x2', String(W - PR));
+      line.setAttribute('y1', y.toFixed(1));
+      line.setAttribute('y2', y.toFixed(1));
+      line.setAttribute('stroke', '#d8d1c4');
+      line.setAttribute('stroke-width', '1');
+      if (frac > 0) line.setAttribute('stroke-dasharray', '3 3');
+      svgEl.append(line);
+    }
+
+    // PB step envelope line (subtle sage)
+    const pbPoly = document.createElementNS(SVG_NS, 'polyline');
+    pbPoly.setAttribute('fill', 'none');
+    pbPoly.setAttribute('stroke', '#286448');
+    pbPoly.setAttribute('stroke-width', '1.4');
+    pbPoly.setAttribute('stroke-dasharray', '4 2.5');
+    pbPoly.setAttribute('stroke-opacity', '0.6');
+    pbPoly.setAttribute('points', series.points.map(p => `${xOf(p.index).toFixed(1)},${yOf(p.pb).toFixed(1)}`).join(' '));
+    svgEl.append(pbPoly);
+
+    // Actual run curve
+    if (series.points.length > 1) {
+      const poly = document.createElementNS(SVG_NS, 'polyline');
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', '#355e4d');
+      poly.setAttribute('stroke-width', '2');
+      poly.setAttribute('stroke-linejoin', 'round');
+      poly.setAttribute('stroke-linecap', 'round');
+      poly.setAttribute('points', series.points.map(p => `${xOf(p.index).toFixed(1)},${yOf(p.score).toFixed(1)}`).join(' '));
+      svgEl.append(poly);
+    }
+
+    // Point markers
+    for (const p of series.points) {
+      const isPeak = p.score === series.best;
+      const dot = document.createElementNS(SVG_NS, 'circle');
+      dot.setAttribute('cx', xOf(p.index).toFixed(1));
+      dot.setAttribute('cy', yOf(p.score).toFixed(1));
+      dot.setAttribute('r', isPeak ? '4' : '2.7');
+      dot.setAttribute('fill', isPeak ? '#286448' : '#fbf9f5');
+      dot.setAttribute('stroke', '#355e4d');
+      dot.setAttribute('stroke-width', '1.6');
+      svgEl.append(dot);
+    }
+
+    // Max label
+    const maxText = document.createElementNS(SVG_NS, 'text');
+    maxText.setAttribute('x', String(PL));
+    maxText.setAttribute('y', '10');
+    maxText.setAttribute('fill', '#5d574f');
+    maxText.setAttribute('font-size', '9');
+    maxText.textContent = String(maxVal);
+    svgEl.append(maxText);
+  }
+
+  function openResultDialog() {
+    const titleKey = state.finishReason === 'timeUp'
+      ? 'timeUpTitle'
+      : (state.finishReason === 'clearedAll' ? 'clearedAllTitle' : 'noMovesTitle');
+    const descKey = state.finishReason === 'timeUp'
+      ? 'timeUpDesc'
+      : (state.finishReason === 'clearedAll' ? 'clearedAllDesc' : 'noMovesDesc');
+    els.resultTitle.textContent = msg(titleKey);
+    els.resultDesc.textContent = state.isNewBest
+      ? msg(descKey) + ' ' + msg('newBest')
+      : msg(descKey);
+    els.resultScore.textContent = String(state.score);
+
+    const best = state.mode === 'daily'
+      ? (state.store.daily[state.dateKey]?.[state.refill] || state.score)
+      : (state.mode === 'timed'
+        ? (state.store.timedBest[state.refill] || state.score)
+        : (state.store.zenBest[state.refill] || state.score));
+    els.resultBest.textContent = String(best);
+
+    if (state.mode === 'daily') {
+      els.resultExtraLabel.textContent = msg('streakLabel');
+      els.resultExtra.textContent = String(state.store.streak.count);
+    } else if (state.mode === 'timed') {
+      els.resultExtraLabel.textContent = msg('moves');
+      els.resultExtra.textContent = String(state.clears);
+    } else {
+      els.resultExtraLabel.textContent = msg('remainingLabel');
+      els.resultExtra.textContent = String(E.countLiving(state.board));
+    }
+
+    const showCurve = state.mode === 'timed';
+    els.resultCurveWrap.hidden = !showCurve;
+    if (showCurve) {
+      renderPBCurve(els.resultCurveSvg, els.resultCurveMeta, null, state.refill);
+    }
+    if (!els.resultDialog.open) els.resultDialog.showModal();
+  }
+
+  function openStatsDialog() {
+    state.curveRefill = state.mode === 'timed' ? state.refill : state.curveRefill;
+    els.statsStreak.textContent = String(state.store.streak.count);
+    els.statsTimedDrop.textContent = String(state.store.timedBest.drop || 0);
+    els.statsTimedClassic.textContent = String(state.store.timedBest.classic || 0);
+    els.statsZenDrop.textContent = String(state.store.zenBest.drop || 0);
+    els.statsZenClassic.textContent = String(state.store.zenBest.classic || 0);
+    const todayRec = state.store.daily[E.todayDateKey()];
+    els.statsDailyToday.textContent = String(todayRec ? Math.max(todayRec.classic || 0, todayRec.drop || 0) : 0);
+    els.curveDropBtn.setAttribute('aria-pressed', String(state.curveRefill === 'drop'));
+    els.curveClassicBtn.setAttribute('aria-pressed', String(state.curveRefill === 'classic'));
+    renderPBCurve(els.statsCurveSvg, els.statsCurveMeta, els.statsCurveEmpty, state.curveRefill);
+    pauseTimerForOverlay();
+    if (!els.statsDialog.open) els.statsDialog.showModal();
+  }
+
+  function commitSelection(cells) {
+    if (state.finished || state.clearingLock) return;
+    const sum = E.sumCells(cells);
+    if (cells.length === 0) return;
+    if (sum !== E.TARGET_SUM) {
+      if (sum > E.TARGET_SUM) playTone('over');
+      clearSelection();
+      return;
+    }
+
+    startTimerIfNeeded();
+    if (state.mode !== 'timed') {
+      state.undoStack.push({
+        board: E.cloneBoard(state.board),
+        rngState: state.rngState,
+        score: state.score,
+        clears: state.clears
+      });
+      if (state.undoStack.length > E.MAX_UNDO) state.undoStack.shift();
+    }
+
+    state.hint = null;
+    disarmRestart();
+    const res = E.applyClear(state.board, cells, state.refill, state.rngState);
+    state.board = res.board;
+    state.rngState = res.rngState;
+    state.score += res.removedCount;
+    state.clears += 1;
+    let reshuffled = false;
+
+    if (state.refill === 'drop') {
+      const checked = E.ensurePlayableDrop(state.board, state.selectMode, state.rngState);
+      state.board = checked.board;
+      state.rngState = checked.rngState;
+      reshuffled = checked.reshuffled;
+    }
+
+    clearSelection();
+    updateMovesCount();
+    updateBestLive();
+    playTone('clear', res.removedCount);
+    renderBoard(reshuffled ? null : res.animMap);
+    updateUI();
+    saveStore();
+
+    if (reshuffled) {
+      showToast(msg('reshuffled'), 2200);
+    }
+
+    if (state.refill === 'classic') {
+      const living = E.countLiving(state.board);
+      if (living === 0) finishRound('clearedAll');
+      else if (state.movesCount === 0) finishRound('noMoves');
+    }
+  }
+
+  function cellFromPoint(clientX, clientY) {
+    const target = document.elementFromPoint(clientX, clientY);
+    const tile = target?.closest?.('.tile');
+    if (tile && els.boardGrid.contains(tile)) {
+      return { r: Number(tile.dataset.r), c: Number(tile.dataset.c) };
+    }
+    // Clamp gently within grid bounds while dragging near gap or edge
+    const rect = els.boardGrid.getBoundingClientRect();
+    if (clientX < rect.left - 18 || clientX > rect.right + 18 ||
+        clientY < rect.top - 18 || clientY > rect.bottom + 18) {
+      return null;
+    }
+    const c = Math.max(0, Math.min(E.COLS - 1, Math.floor(((clientX - rect.left) / rect.width) * E.COLS)));
+    const r = Math.max(0, Math.min(E.ROWS - 1, Math.floor(((clientY - rect.top) / rect.height) * E.ROWS)));
+    return { r, c };
+  }
+
+  function onPointerDown(e) {
+    if (state.finished || e.button > 0) return;
+    const cell = cellFromPoint(e.clientX, e.clientY);
+    if (!cell) return;
+    startTimerIfNeeded();
+    state.focusCell = cell;
+
+    if (state.selectMode === 'rect') {
+      e.preventDefault();
+      state.dragging = true;
+      state.pointerId = e.pointerId;
+      state.anchor = cell;
+      state.currentCell = cell;
+      try { els.boardFrame.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      renderSelectionVisuals();
+      return;
+    }
+
+    // Chain mode
+    const val = state.board[cell.r]?.[cell.c] || 0;
+    if (val <= 0) return;
+    e.preventDefault();
+    state.dragging = true;
+    state.pointerId = e.pointerId;
+    const last = state.chain[state.chain.length - 1];
+    if (state.chain.length > 0 && last && E.areAdjacent(last, cell) &&
+        !state.chain.some(pt => pt.r === cell.r && pt.c === cell.c)) {
+      state.chain.push(cell);
+    } else if (state.chain.length === 1 && last.r === cell.r && last.c === cell.c) {
+      state.chain = [];
+    } else {
+      state.chain = [cell];
+    }
+    try { els.boardFrame.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    renderSelectionVisuals();
+  }
+
+  function onPointerMove(e) {
+    if (!state.dragging || e.pointerId !== state.pointerId) return;
+    const cell = cellFromPoint(e.clientX, e.clientY);
+    if (!cell) return;
+
+    if (state.selectMode === 'rect') {
+      if (!state.currentCell || state.currentCell.r !== cell.r || state.currentCell.c !== cell.c) {
+        state.currentCell = cell;
+        renderSelectionVisuals();
+      }
+      return;
+    }
+
+    // Chain mode drag extension / backtracking
+    const len = state.chain.length;
+    if (len === 0) return;
+    const last = state.chain[len - 1];
+    if (cell.r === last.r && cell.c === last.c) return;
+    if (len >= 2) {
+      const prev = state.chain[len - 2];
+      if (cell.r === prev.r && cell.c === prev.c) {
+        state.chain.pop();
+        renderSelectionVisuals();
+        return;
+      }
+    }
+    const v = state.board[cell.r]?.[cell.c] || 0;
+    if (v <= 0) return;
+    if (!E.areAdjacent(last, cell)) return;
+    if (state.chain.some(pt => pt.r === cell.r && pt.c === cell.c)) return;
+    state.chain.push(cell);
+    renderSelectionVisuals();
+  }
+
+  function onPointerUp(e) {
+    if (!state.dragging || e.pointerId !== state.pointerId) return;
+    try { els.boardFrame.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    state.dragging = false;
+    state.pointerId = null;
+
+    if (state.selectMode === 'rect') {
+      const a = state.anchor;
+      const b = state.currentCell;
+      if (!a || !b) { clearSelection(); return; }
+      const isSingleCellTap = a.r === b.r && a.c === b.c;
+      if (isSingleCellTap) {
+        // Two-tap rectangle accessibility support
+        if (state.tapAnchor) {
+          if (state.tapAnchor.r === a.r && state.tapAnchor.c === a.c) {
+            state.tapAnchor = null;
+            renderSelectionVisuals();
+          } else {
+            const pair = E.rectCells(state.board, state.tapAnchor, a);
+            if (E.sumCells(pair) === E.TARGET_SUM) {
+              commitSelection(pair);
+            } else {
+              state.tapAnchor = (state.board[a.r]?.[a.c] || 0) > 0 ? a : null;
+              renderSelectionVisuals();
+            }
+          }
+        } else if ((state.board[a.r]?.[a.c] || 0) > 0) {
+          state.tapAnchor = a;
+          renderSelectionVisuals();
+        } else {
+          renderSelectionVisuals();
+        }
+        return;
+      }
+      const cells = E.rectCells(state.board, a, b);
+      state.anchor = null;
+      state.currentCell = null;
+      state.tapAnchor = null;
+      commitSelection(cells);
+      return;
+    }
+
+    // Chain mode release
+    const cells = getActiveSelectionCells();
+    if (cells.length >= 2 && E.sumCells(cells) === E.TARGET_SUM) {
+      commitSelection(cells);
+    } else if (cells.length > 1) {
+      if (E.sumCells(cells) > E.TARGET_SUM) playTone('over');
+      clearSelection();
+    } else {
+      // Single tapped tile stays selected briefly so click-chain users can click next tile
+      renderSelectionVisuals();
+    }
+  }
+
+  function onPointerCancel() {
+    clearSelection();
+  }
+
+  function onHint() {
+    if (state.finished) return;
+    startTimerIfNeeded();
+    const h = E.findHint(state.board, state.selectMode);
+    if (!h) {
+      if (state.refill === 'classic') finishRound('noMoves');
+      return;
+    }
+    state.hint = h;
+    renderHintOverlay();
+  }
+
+  function onUndo() {
+    if (state.mode === 'timed' || state.finished || state.undoStack.length === 0) return;
+    const prev = state.undoStack.pop();
+    state.board = prev.board;
+    state.rngState = prev.rngState;
+    state.score = prev.score;
+    state.clears = prev.clears;
+    state.hint = null;
+    clearSelection();
+    updateMovesCount();
+    renderBoard();
+    updateUI();
+    saveStore();
+  }
+
+  function onRestart() {
+    if (state.score > 0 && !state.finished && !state.restartArmed) {
+      state.restartArmed = true;
+      els.restartBtn.setAttribute('aria-pressed', 'true');
+      els.restartLabel.textContent = msg('restartArm');
+      clearTimeout(state.restartTimer);
+      state.restartTimer = setTimeout(disarmRestart, 3200);
+      return;
+    }
+    disarmRestart();
+    startRound(state.mode, state.refill, state.dateKey);
+  }
+
+  function shareCurrent() {
+    const modeLabel = state.mode === 'daily'
+      ? msg('modeDaily')
+      : (state.mode === 'timed' ? msg('modeTimed') : msg('modeZen'));
+    const refillLabel = state.refill === 'drop' ? msg('refillDrop') : msg('refillClassic');
+    const urlBase = location.protocol === 'file:'
+      ? 'https://peterkuo.github.io/make-ten/'
+      : location.origin + location.pathname;
+    const shareUrl = E.buildShareUrl(urlBase, {
+      mode: state.mode,
+      date: state.dateKey,
+      refill: state.refill
+    });
+    const text = E.buildShareText({
+      title: msg('title'),
+      mode: state.mode,
+      date: state.dateKey,
+      refill: state.refill,
+      modeLabel,
+      refillLabel,
+      scoreLabel: msg('score'),
+      score: state.score,
+      isBest: state.isNewBest,
+      url: shareUrl
+    });
+
+    if (navigator.share) {
+      navigator.share({ title: msg('title'), text })
+        .catch(err => {
+          if (err?.name !== 'AbortError') copyShareText(text);
+        });
+      return;
+    }
+    copyShareText(text);
+  }
+
+  function copyShareText(text) {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(msg('copied')))
+        .catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) showToast(msg('copied'));
+      else showToast(msg('copyFailed') + text.split('\n').pop(), 4000);
+    } catch {
+      showToast(msg('copyFailed') + text.split('\n').pop(), 4000);
+    }
+  }
+
+  function handleBoardKeydown(e) {
+    if (e.target !== els.boardGrid) return;
+    if (state.finished) return;
+    let moved = false;
+    if (e.key === 'ArrowUp') { state.focusCell.r = (state.focusCell.r + E.ROWS - 1) % E.ROWS; moved = true; }
+    else if (e.key === 'ArrowDown') { state.focusCell.r = (state.focusCell.r + 1) % E.ROWS; moved = true; }
+    else if (e.key === 'ArrowLeft') { state.focusCell.c = (state.focusCell.c + E.COLS - 1) % E.COLS; moved = true; }
+    else if (e.key === 'ArrowRight') { state.focusCell.c = (state.focusCell.c + 1) % E.COLS; moved = true; }
+    if (moved) {
+      e.preventDefault();
+      renderBoard();
+      return;
+    }
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      startTimerIfNeeded();
+      const cell = { r: state.focusCell.r, c: state.focusCell.c };
+      if ((state.board[cell.r]?.[cell.c] || 0) <= 0) return;
+      if (state.selectMode === 'rect') {
+        if (!state.tapAnchor) {
+          state.tapAnchor = cell;
+          renderSelectionVisuals();
+        } else if (state.tapAnchor.r === cell.r && state.tapAnchor.c === cell.c) {
+          state.tapAnchor = null;
+          renderSelectionVisuals();
+        } else {
+          const cells = E.rectCells(state.board, state.tapAnchor, cell);
+          state.tapAnchor = null;
+          commitSelection(cells);
+        }
+      } else {
+        const last = state.chain[state.chain.length - 1];
+        if (last && last.r === cell.r && last.c === cell.c) {
+          state.chain.pop();
+        } else if (!last || (E.areAdjacent(last, cell) && !state.chain.some(p => p.r === cell.r && p.c === cell.c))) {
+          state.chain.push(cell);
+        } else {
+          state.chain = [cell];
+        }
+        const cells = getActiveSelectionCells();
+        if (cells.length >= 2 && E.sumCells(cells) === E.TARGET_SUM) commitSelection(cells);
+        else renderSelectionVisuals();
+      }
+    }
+  }
+
+  function handleGlobalKeydown(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'Escape') {
+      if (els.helpDialog.open) els.helpDialog.close();
+      else if (els.statsDialog.open) els.statsDialog.close();
+      else if (els.resultDialog.open) els.resultDialog.close();
+      else clearSelection();
+      return;
+    }
+    if (els.helpDialog.open || els.statsDialog.open || els.resultDialog.open) return;
+    if (e.key === '?') {
+      e.preventDefault();
+      pauseTimerForOverlay();
+      els.helpDialog.showModal();
+    } else if (e.key === 'h' || e.key === 'H') {
+      e.preventDefault();
+      onHint();
+    } else if (e.key === 'z' || e.key === 'Z') {
+      e.preventDefault();
+      onUndo();
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      onRestart();
+    }
+  }
+
+  function installErrorBoundary() {
+    const show = () => {
+      if (els.errorBanner) els.errorBanner.hidden = false;
+    };
+    window.addEventListener('error', show);
+    window.addEventListener('unhandledrejection', show);
+  }
+
+  function bindEvents() {
+    els.language.addEventListener('change', () => {
+      safeStorageSet(LANG_KEY, els.language.value);
+      applyLanguage(els.language.value);
+    });
+    els.help.addEventListener('click', () => {
+      pauseTimerForOverlay();
+      els.helpDialog.showModal();
+    });
+    els.modeDaily.addEventListener('click', () => {
+      if (state.mode !== 'daily') startRound('daily', state.store.prefs.refillDaily, E.todayDateKey());
+    });
+    els.modeTimed.addEventListener('click', () => {
+      if (state.mode !== 'timed') startRound('timed', state.store.prefs.refillTimed, E.todayDateKey());
+    });
+    els.modeZen.addEventListener('click', () => {
+      if (state.mode !== 'zen') startRound('zen', state.store.prefs.refillZen, E.todayDateKey());
+    });
+    els.selectRect.addEventListener('click', () => {
+      if (state.selectMode === 'rect') return;
+      state.selectMode = 'rect';
+      state.hint = null;
+      clearSelection();
+      updateMovesCount();
+      renderHintOverlay();
+      updateUI();
+      saveStore();
+    });
+    els.selectChain.addEventListener('click', () => {
+      if (state.selectMode === 'chain') return;
+      state.selectMode = 'chain';
+      state.hint = null;
+      clearSelection();
+      updateMovesCount();
+      renderHintOverlay();
+      updateUI();
+      saveStore();
+    });
+    els.refillClassic.addEventListener('click', () => {
+      if (state.refill === 'classic') return;
+      startRound(state.mode, 'classic', state.dateKey);
+    });
+    els.refillDrop.addEventListener('click', () => {
+      if (state.refill === 'drop') return;
+      startRound(state.mode, 'drop', state.dateKey);
+    });
+
+    els.hintBtn.addEventListener('click', onHint);
+    els.undoBtn.addEventListener('click', onUndo);
+    els.restartBtn.addEventListener('click', onRestart);
+    els.statsBtn.addEventListener('click', openStatsDialog);
+    els.soundBtn.addEventListener('click', () => {
+      state.store.prefs.sound = !state.store.prefs.sound;
+      saveStore();
+      updateUI();
+      if (state.store.prefs.sound) playTone('clear', 2);
+    });
+    els.shareBtn.addEventListener('click', shareCurrent);
+
+    els.resultShareBtn.addEventListener('click', shareCurrent);
+    els.resultReplayBtn.addEventListener('click', () => {
+      els.resultDialog.close();
+      startRound(state.mode, state.refill, state.dateKey);
+    });
+    els.curveDropBtn.addEventListener('click', () => {
+      state.curveRefill = 'drop';
+      els.curveDropBtn.setAttribute('aria-pressed', 'true');
+      els.curveClassicBtn.setAttribute('aria-pressed', 'false');
+      renderPBCurve(els.statsCurveSvg, els.statsCurveMeta, els.statsCurveEmpty, 'drop');
+    });
+    els.curveClassicBtn.addEventListener('click', () => {
+      state.curveRefill = 'classic';
+      els.curveDropBtn.setAttribute('aria-pressed', 'false');
+      els.curveClassicBtn.setAttribute('aria-pressed', 'true');
+      renderPBCurve(els.statsCurveSvg, els.statsCurveMeta, els.statsCurveEmpty, 'classic');
+    });
+
+    els.errorReload.addEventListener('click', () => history.go(0));
+    els.errorReset.addEventListener('click', () => {
+      safeStorageRemove(E.STORAGE_KEY);
+      safeStorageRemove(LANG_KEY);
+      history.go(0);
+    });
+
+    els.boardFrame.addEventListener('pointerdown', onPointerDown);
+    els.boardFrame.addEventListener('pointermove', onPointerMove);
+    els.boardFrame.addEventListener('pointerup', onPointerUp);
+    els.boardFrame.addEventListener('pointercancel', onPointerCancel);
+    els.boardFrame.addEventListener('lostpointercapture', onPointerCancel);
+    els.boardGrid.addEventListener('keydown', handleBoardKeydown);
+    els.boardGrid.addEventListener('focus', () => renderBoard());
+    els.boardGrid.addEventListener('blur', () => renderBoard());
+    document.addEventListener('keydown', handleGlobalKeydown);
+    window.addEventListener('blur', onPointerCancel);
+    window.addEventListener('resize', () => renderSelectionVisuals());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.timerRunning) saveStore();
+      else state.lastTickAt = Date.now();
+    });
+    // Explicitly wire closing dialog focus restoration cleanly
+    for (const dlg of [els.helpDialog, els.statsDialog, els.resultDialog]) {
+      dlg.addEventListener('close', () => {
+        if (state.timerRunning) state.lastTickAt = Date.now();
+      });
+    }
+  }
+
+  function init() {
+    [
+      'errorBanner', 'errorReload', 'errorReset',
+      'appTitle', 'version', 'language', 'help',
+      'modeDaily', 'modeTimed', 'modeZen',
+      'statPrimaryLabel', 'statPrimary', 'statSecondaryLabel', 'statSecondary', 'statMoves',
+      'sumMeter', 'sumLabel', 'sumValue',
+      'selectRect', 'selectChain', 'refillClassic', 'refillDrop', 'modeMetaText',
+      'boardFrame', 'boardGrid', 'selectOverlay', 'chainOverlay', 'hintOverlay',
+      'hintBtn', 'undoBtn', 'restartBtn', 'restartLabel', 'statsBtn',
+      'soundBtn', 'soundIconOn', 'soundIconOff', 'shareBtn', 'toast',
+      'resultDialog', 'resultClose', 'resultTitle', 'resultDesc',
+      'resultScore', 'resultBest', 'resultExtraLabel', 'resultExtra',
+      'resultCurveWrap', 'resultCurveMeta', 'resultCurveSvg',
+      'resultShareBtn', 'resultReplayBtn',
+      'statsDialog', 'statsClose', 'statsStreak', 'statsTimedDrop', 'statsTimedClassic',
+      'curveDropBtn', 'curveClassicBtn', 'statsCurveMeta', 'statsCurveSvg', 'statsCurveEmpty',
+      'statsZenDrop', 'statsZenClassic', 'statsDailyToday',
+      'helpDialog', 'close', 'moreApps'
+    ].forEach(id => { els[id] = byId(id); });
+
+    installErrorBoundary();
+    buildBoardDom();
+
+    state.store = loadStore();
+    state.selectMode = state.store.prefs.selectMode || 'rect';
+
+    // Determine initial language: URL ?lang= > saved preference > auto
+    let queryLang = '';
+    try { queryLang = new URLSearchParams(location.search).get('lang') || ''; } catch { /* ignore */ }
+    const savedLang = safeStorageGet(LANG_KEY);
+    if (queryLang && messages[queryLang]) state.langPref = queryLang;
+    else if (savedLang && (savedLang === 'auto' || messages[savedLang])) state.langPref = savedLang;
+    else state.langPref = 'auto';
+
+    // Deep link hash overrides active game safely without destroying saved records
+    const hashOpts = E.parseHash(location.hash);
+    if (hashOpts.mode) {
+      startRound(hashOpts.mode, hashOpts.refill, hashOpts.date || E.todayDateKey());
+    } else if (state.store.activeGame &&
+        (state.store.activeGame.mode !== 'daily' || state.store.activeGame.dateKey === E.todayDateKey())) {
+      const g = state.store.activeGame;
+      state.mode = g.mode;
+      state.refill = g.refill;
+      state.dateKey = g.dateKey;
+      state.board = E.cloneBoard(g.board);
+      state.rngState = g.rngState;
+      state.score = g.score;
+      state.clears = g.clears;
+      state.timeLeft = g.mode === 'timed' ? Math.max(0, g.timeLeft) : 0;
+      state.timerStarted = g.mode === 'timed' && g.started && !g.finished;
+      state.finished = g.finished;
+      state.finishReason = g.finishReason;
+      updateMovesCount();
+      renderBoard();
+    } else {
+      startRound('daily', state.store.prefs.refillDaily, E.todayDateKey());
+    }
+
+    bindEvents();
+    applyLanguage(state.langPref);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();
+</script>
+</body>
+</html>
