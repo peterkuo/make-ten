@@ -32,7 +32,8 @@
 - 無跨專案規範異動需求。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 狀態：施工驗收中（待 GitHub 建倉冷卻解除後推送並透過 `--queue` 投遞目錄佇列，並更新 Local `catalog.mjs`）。
+- Local 測試清單：已執行 `catalog.mjs --add make-ten "湊十消除"`；本機 4417 清單服務目前未啟動，`--refresh` 回傳 `fetch failed`（待開啟服務後自動刷新）。
+- GitHub 公開目錄（`webApps`）：已透過投遞箱執行 `node tools/publish-app.mjs make-ten --sync --queue`，成功入列 **`directory_queue` `id: 13`**（`v001` / `b9b7ab01cb139577b6e52537a36978261bf48a08` / `https://peterkuo.github.io/make-ten/`），待 `webApps` 專屬窗口批次 `flush`。
 
 ## 本機預覽、測試、建置及發布指令
 ```powershell
@@ -53,7 +54,9 @@ node tools/publish.mjs
 - `node tools/stability-lint.mjs make-ten`：**0 error(s), 0 warn(s)**。
 - `node tools/stability-smoke.mjs make-ten --no-slot`：**5/5 PASS**（潔淨載入、損毀 `localStorage` 自癒、3 視窗不溢位、離線操作、惡意連點）。
 - 專案核心互動 CDP 煙霧測試（`core-check.mjs`）：**10/10 PASS**（桌機 `1280×800`、框選拖曳消除、重整還原、滑連拖曳消除與 Undo、120s 計時首次操作啟動、統計／PB 彈窗、說明 R042/R034、`de` 與 `ar` RTL 不爆版、手機直式 `390×844` 磚塊 `46×46.3px`／按鈕 `≥48px`／無溢位、手機橫式 `844×390` 無溢位、`file://` 實開 `offline.html`、0 console/page error）。
+- GitHub Pages API 驗收：`https://peterkuo.github.io/make-ten/` 已回報 **`status: "built"`**（`https_enforced: true`、`error: null`，部署提交 `b9b7ab01cb139577b6e52537a36978261bf48a08`，耗時 `30452ms`）。
+- 線上 HTTP 連線備註：本機網路對 `peterkuo.github.io:443` 逾時（`UND_ERR_CONNECT_TIMEOUT`），因此外部 HTTP 200（`index.html`、`version.js`、`offline.html`）與實機載入尚待可直連環境複核。
 - 實機待測：iPhone Safari 瀏覽器與加入主畫面頂部安全留白、實體靜音開關下音效行為、Android Chrome 多觸控拖曳與獨立安裝更新流程。
 
 ## 已知限制與下一步
-- 下一步：完成本機 Git `main` 首次提交、檢查並登記 Local 測試清單；因 `gh-throttle` `createRepository` 冷卻至 `2026-12-25T07:52:24.046Z`，透過 `schedule` 定時喚醒後建倉、推送、啟用 GitHub Pages、驗收正式站並投遞 `webApps` 目錄佇列、釋放鎖與自動 archive 對話。
+- v001 Beta 已完成開發、驗收、建倉、推送、啟用 Pages 與投遞 `webApps` 佇列。後續視實機回饋微調轉正（拿掉頁首 `· Beta` 標記）、在具 `workflow` scope 的環境視需要補回 `.github/workflows/verify.yml`，並待 `webApps` 批次 `flush` 後確認公開目錄正式上架與 Local 4417 清單刷新。

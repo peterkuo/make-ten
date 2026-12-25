@@ -23,4 +23,4 @@
 - **動畫與靜態檢查**：避免 `innerHTML` 與 CSS `url()`，並確保 `localStorage` 全數包裹於 `try/catch` 且帶 `schemaVersion: 1`。
 
 ## 📥 近期收件區
-- [2026-12-25] 完成 `make-ten` v001 Beta 初版開發、視覺微調（`390×844` 零溢位、桌機側欄緊緻對齊、`700×900` 等比 SVG 提示連線不遮擋數字）與全套自動化驗收（`verify.mjs` 20/20、`stability-lint` 0/0、`stability-smoke` 5/5、核心互動 CDP 10/10）。準備本機 Git 提交並等待 GitHub 建倉冷卻結束後發布。
+- [2026-12-25] `make-ten` v001 Beta 已完成建倉（`https://github.com/peterkuo/make-ten`）、推送 `main`（`b9b7ab0`）、啟用 GitHub Pages（`status: "built"`、`https_enforced: true`）並排入 `webApps` 公開目錄佇列（`id: 13`）。因本機 `gh` Token 無 `workflow` scope，首版移除 `.github/workflows/verify.yml`；本機網路對 `peterkuo.github.io:443` 逾時，外部 HTTP 200 與實機手感待後續確認。
