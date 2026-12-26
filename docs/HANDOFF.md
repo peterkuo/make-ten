@@ -2,7 +2,7 @@
 
 ## 目標與使用情境
 - 產品名稱：湊十消除 / Make 10 Grid（`make-ten`）
-- 版本：`v001 · Beta`（`version.js`: `const RELEASE = 'v001';`）
+- 版本：`v002 · Beta`（`version.js`: `const RELEASE = 'v002';`）
 - 核心玩法：`7 × 9` 極簡等寬數字方格，單指框選（矩形或八方向相鄰滑連）湊滿總和 10 即消除，支援「經典清盤」／「掉落補齊」切換。含「每日同盤（日期種子＋分享）」、「120 秒計時刷分（PB 曲線）」與「無盡禪模式」。
 - 目標裝置：全裝置（行動裝置優先，單手大拇指操作友善；桌機滑鼠與完整鍵盤支援）。
 
@@ -59,4 +59,9 @@ node tools/publish.mjs
 - 實機待測：iPhone Safari 瀏覽器與加入主畫面頂部安全留白、實體靜音開關下音效行為、Android Chrome 多觸控拖曳與獨立安裝更新流程。
 
 ## 已知限制與下一步
-- v001 Beta 已完成開發、驗收、建倉、推送、啟用 Pages 與投遞 `webApps` 佇列。後續視實機回饋微調轉正（拿掉頁首 `· Beta` 標記）、在具 `workflow` scope 的環境視需要補回 `.github/workflows/verify.yml`，並待 `webApps` 批次 `flush` 後確認公開目錄正式上架與 Local 4417 清單刷新。
+- v002 Beta（2026-12-26 依 `docs/REVIEW.md` 修繕）：
+  - **手機首屏與 80/20 減法（R100）**：`--top-gap` 由 `40px` 降至 `10px`，手機直向 `.board-frame` 加上 `max-height: calc(100dvh - 295px)` 等比縮放保護；HUD 精簡為 2 欄（移除冗餘可消數），`#soundBtn` 移至 `#helpDialog` 頂部，底部 `#actionBar` 縮減為 5 鍵（`提示 / 復原 / 紀錄 / 分享 / 重開`）並移除 `#shareBtn` 實心強調色，同時將危險鍵「重開」遠離高頻「復原」（R099）。
+  - **五大互動與邏輯破口修補**：修正點選滑連（tap-chain）在第 2 格總和 `< 10` 被誤清的 Bug（支援 3+ 格點擊串接與點末格回退）；鎖定「每日」模式為可公平結算與累積連勝的「清盤」賽制並隱藏每日模式下的補位切換；實作各模式／補位獨立進度保存（`savedGames`）杜絕切模式誤清進度，並於 120 秒暫停還原時顯示 `pausedResume`（18 語系補齊）；補齊兩點框選超載（`> 10`）紅閃與提示音；修正 `site.js` 更新重載改查 `dialog[open]`。
+  - **消磚動畫、分享升級與 Top Layer Toast（R098）**：接通 `.tile.is-clearing` 150ms 淡出動畫與 `clearingLock`（3+ 格多消附綠框回饋）；`buildShareText` 加入「框選／滑連」標籤與每日清盤 `7×9` 純字元迷你棋盤輪廓（`■`/`□`）；`#toast` 升級為 `popover="manual"` Top Layer。
+  - **驗收結果**：`node tools/offline.mjs` 重建離線單檔；`node --test tools/verify.mjs` **20/20 PASS**；`stability-lint make-ten` **0 error(s), 0 warn(s)**；`stability-smoke make-ten` **5/5 PASS**。
+- 後續視實機回饋微調轉正（拿掉頁首 `· Beta` 標記）、在具 `workflow` scope 的環境視需要補回 `.github/workflows/verify.yml`，並待 `webApps` 批次 `flush` 後確認公開目錄正式上架與 Local 4417 清單刷新。

@@ -52,7 +52,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       else {
         report('updated');
         // Only reload while the person who requested the update is still here.
-        if (document.visibilityState === 'visible' && document.querySelector('dialog').open &&
+        const openDialog = document.querySelector('dialog[open]') || document.querySelector('dialog');
+        if (document.visibilityState === 'visible' && openDialog?.open &&
             canApplyUpdate()) location.reload();
       }
     } catch {

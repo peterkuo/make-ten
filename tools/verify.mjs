@@ -399,4 +399,25 @@ test('MakeTenEngine deterministic daily seed, solver, refill, storage sanitizati
   assert.equal(series.count, 3);
   assert.equal(series.best, 26);
   assert.deepEqual(series.points.map(p => p.pb), [18, 18, 26]);
+
+  // Daily mode is locked to classic refill; savedGames sanitized; share text includes gesture & 7x9 mini-grid
+  assert.deepEqual(E.parseHash('#mode=daily&date=2026-12-26&refill=drop'), { mode: 'daily', date: '2026-12-26', refill: 'classic' });
+  const san = E.sanitizeStorage({
+    prefs: { refillDaily: 'drop' },
+    activeGame: { mode: 'daily', refill: 'drop', dateKey: '2026-12-26', board: d1.board, rngState: d1.rngState, score: 4, clears: 2, timeLeft: 0, started: false, finished: false },
+    savedGames: { 'zen:drop': { mode: 'zen', refill: 'drop', dateKey: '2026-12-26', board: d1.board, rngState: d1.rngState, score: 10, clears: 4, timeLeft: 0, started: false, finished: false } }
+  });
+  assert.equal(san.prefs.refillDaily, 'classic');
+  assert.equal(san.activeGame.refill, 'classic');
+  assert.equal(san.savedGames['zen:drop'].score, 10);
+  const gridText = E.buildMiniGrid(classicRes.board);
+  assert.equal(gridText.split('\n').length, E.ROWS);
+  assert.equal(gridText.split('\n')[0].length, E.COLS);
+  const shareStr = E.buildShareText({
+    title: '湊十消除', mode: 'daily', date: '2026-12-26', refill: 'classic',
+    modeLabel: '每日', refillLabel: '清盤', selectLabel: '滑連',
+    score: rectHint.cells.length, board: classicRes.board, url: 'https://peterkuo.github.io/make-ten/#mode=daily&date=2026-12-26&refill=classic'
+  });
+  assert.ok(shareStr.includes('清盤 · 滑連'));
+  assert.ok(shareStr.includes(gridText));
 });

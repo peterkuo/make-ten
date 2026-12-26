@@ -401,7 +401,8 @@
       timedBest: { classic: 0, drop: 0 },
       zenBest: { classic: 0, drop: 0 },
       streak: { count: 0, lastDate: '' },
-      activeGame: null
+      activeGame: null,
+      savedGames: {}
     };
   }
 
@@ -423,13 +424,32 @@
     return Math.min(Math.floor(n), max ?? 999999);
   }
 
+  function sanitizeGameSlot(g) {
+    if (!g || typeof g !== 'object') return null;
+    if (!VALID_MODES.includes(g.mode) || !VALID_REFILLS.includes(g.refill) || !isValidBoard(g.board)) return null;
+    const refill = g.mode === 'daily' ? 'classic' : g.refill;
+    return {
+      mode: g.mode,
+      refill,
+      dateKey: isValidDateKey(g.dateKey) ? g.dateKey : todayDateKey(),
+      board: g.board,
+      rngState: (Number(g.rngState) >>> 0) || 0x6d2b79f5,
+      score: nonNegInt(g.score, 99999),
+      clears: nonNegInt(g.clears, 99999),
+      timeLeft: g.mode === 'timed' ? Math.max(0, Math.min(TIMED_SECONDS, Number(g.timeLeft) || TIMED_SECONDS)) : 0,
+      started: Boolean(g.started),
+      finished: Boolean(g.finished),
+      finishReason: typeof g.finishReason === 'string' ? g.finishReason.slice(0, 20) : ''
+    };
+  }
+
   function sanitizeStorage(raw) {
     const base = createDefaultStorage();
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
     if (raw.prefs && typeof raw.prefs === 'object') {
       if (VALID_SELECTS.includes(raw.prefs.selectMode)) base.prefs.selectMode = raw.prefs.selectMode;
       if (typeof raw.prefs.sound === 'boolean') base.prefs.sound = raw.prefs.sound;
-      if (VALID_REFILLS.includes(raw.prefs.refillDaily)) base.prefs.refillDaily = raw.prefs.refillDaily;
+      base.prefs.refillDaily = 'classic';
       if (VALID_REFILLS.includes(raw.prefs.refillTimed)) base.prefs.refillTimed = raw.prefs.refillTimed;
       if (VALID_REFILLS.includes(raw.prefs.refillZen)) base.prefs.refillZen = raw.prefs.refillZen;
     }
@@ -469,21 +489,13 @@
       base.streak.lastDate = isValidDateKey(raw.streak.lastDate) ? raw.streak.lastDate : '';
     }
     if (raw.activeGame && typeof raw.activeGame === 'object') {
-      const g = raw.activeGame;
-      if (VALID_MODES.includes(g.mode) && VALID_REFILLS.includes(g.refill) && isValidBoard(g.board)) {
-        base.activeGame = {
-          mode: g.mode,
-          refill: g.refill,
-          dateKey: isValidDateKey(g.dateKey) ? g.dateKey : todayDateKey(),
-          board: g.board,
-          rngState: (Number(g.rngState) >>> 0) || 0x6d2b79f5,
-          score: nonNegInt(g.score, 99999),
-          clears: nonNegInt(g.clears, 99999),
-          timeLeft: g.mode === 'timed' ? Math.max(0, Math.min(TIMED_SECONDS, Number(g.timeLeft) || TIMED_SECONDS)) : 0,
-          started: Boolean(g.started),
-          finished: Boolean(g.finished),
-          finishReason: typeof g.finishReason === 'string' ? g.finishReason.slice(0, 20) : ''
-        };
+      base.activeGame = sanitizeGameSlot(raw.activeGame);
+    }
+    if (raw.savedGames && typeof raw.savedGames === 'object' && !Array.isArray(raw.savedGames)) {
+      for (const [key, slot] of Object.entries(raw.savedGames)) {
+        if (!/^(?:daily|timed|zen):(?:classic|drop)$/.test(key)) continue;
+        const clean = sanitizeGameSlot(slot);
+        if (clean) base.savedGames[clean.mode + ':' + clean.refill] = clean;
       }
     }
     return base;
@@ -498,7 +510,9 @@
     const mode = params.get('mode');
     if (VALID_MODES.includes(mode)) out.mode = mode;
     const refill = params.get('refill');
-    if (VALID_REFILLS.includes(refill)) out.refill = refill;
+    if (VALID_REFILLS.includes(refill)) {
+      out.refill = out.mode === 'daily' ? 'classic' : refill;
+    }
     const date = params.get('date');
     if (isValidDateKey(date)) out.date = date;
     return out;
@@ -523,23 +537,35 @@
     return '■'.repeat(filled) + '□'.repeat(segments - filled);
   }
 
+  function buildMiniGrid(board) {
+    if (!isValidBoard(board)) return '';
+    return board.map(row => row.map(v => (v === 0 ? '■' : '□')).join('')).join('\n');
+  }
+
   function buildShareText(opts) {
     const title = opts.title || 'Make 10 Grid';
     const modeLabel = opts.modeLabel || opts.mode;
     const refillLabel = opts.refillLabel || opts.refill;
+    const tagParts = [refillLabel];
+    if (opts.selectLabel) tagParts.push(opts.selectLabel);
+    const tag = tagParts.join(' · ');
     const lines = [];
     if (opts.mode === 'daily') {
-      lines.push(title + ' · ' + modeLabel + ' ' + opts.date + ' (' + refillLabel + ')');
+      lines.push(title + ' · ' + modeLabel + ' ' + opts.date + ' (' + tag + ')');
       if (opts.refill === 'classic') {
         lines.push(buildProgressBar(opts.score, TOTAL_CELLS) + ' ' + opts.score + '/' + TOTAL_CELLS);
+        if (opts.board && opts.score > 0) {
+          const grid = buildMiniGrid(opts.board);
+          if (grid) lines.push(grid);
+        }
       } else {
         lines.push((opts.scoreLabel || 'Score') + ': ' + opts.score);
       }
     } else if (opts.mode === 'timed') {
-      lines.push(title + ' · ' + modeLabel + ' (' + refillLabel + ')');
+      lines.push(title + ' · ' + modeLabel + ' (' + tag + ')');
       lines.push((opts.scoreLabel || 'Score') + ': ' + opts.score + (opts.isBest ? ' ★ PB' : ''));
     } else {
-      lines.push(title + ' · ' + modeLabel + ' (' + refillLabel + ')');
+      lines.push(title + ' · ' + modeLabel + ' (' + tag + ')');
       lines.push((opts.scoreLabel || 'Score') + ': ' + opts.score);
     }
     if (opts.url) lines.push(opts.url);
@@ -601,6 +627,7 @@
     parseHash,
     buildShareUrl,
     buildProgressBar,
+    buildMiniGrid,
     buildShareText,
     computePBSeries
   };

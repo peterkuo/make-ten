@@ -36,6 +36,7 @@
     anchor: null,
     currentCell: null,
     chain: [],
+    chainDragged: false,
     tapAnchor: null, // For two-tap rectangle selection & keyboard selection
     focusCell: { r: 0, c: 0 },
     restartArmed: false,
@@ -46,6 +47,8 @@
     audioCtx: null,
     lastTickAt: 0,
     clearingLock: false,
+    clearingTimer: 0,
+    overFlashTimer: 0,
     tileEls: [] // 2D array [r][c]
   };
 
@@ -77,17 +80,16 @@
     }
   }
 
-  function saveStore() {
-    state.store.schemaVersion = E.SCHEMA_VERSION;
-    state.store.prefs.selectMode = state.selectMode;
-    if (state.mode === 'daily') state.store.prefs.refillDaily = state.refill;
-    if (state.mode === 'timed') state.store.prefs.refillTimed = state.refill;
-    if (state.mode === 'zen') state.store.prefs.refillZen = state.refill;
-    state.store.activeGame = {
+  function slotKey(mode, refill) {
+    return mode + ':' + (mode === 'daily' ? 'classic' : refill);
+  }
+
+  function buildGameSnapshot() {
+    return {
       mode: state.mode,
-      refill: state.refill,
+      refill: state.mode === 'daily' ? 'classic' : state.refill,
       dateKey: state.dateKey,
-      board: state.board,
+      board: E.cloneBoard(state.board),
       rngState: state.rngState,
       score: state.score,
       clears: state.clears,
@@ -96,6 +98,20 @@
       finished: state.finished,
       finishReason: state.finishReason
     };
+  }
+
+  function saveStore() {
+    state.store.schemaVersion = E.SCHEMA_VERSION;
+    state.store.prefs.selectMode = state.selectMode;
+    state.store.prefs.refillDaily = 'classic';
+    if (state.mode === 'timed') state.store.prefs.refillTimed = state.refill;
+    if (state.mode === 'zen') state.store.prefs.refillZen = state.refill;
+    const snap = buildGameSnapshot();
+    state.store.activeGame = snap;
+    if (!state.store.savedGames || typeof state.store.savedGames !== 'object') {
+      state.store.savedGames = {};
+    }
+    state.store.savedGames[slotKey(snap.mode, snap.refill)] = snap;
     safeStorageSet(E.STORAGE_KEY, JSON.stringify(state.store));
   }
 
@@ -188,14 +204,27 @@
     clearTimeout(state.toastTimer);
     clearTimeout(state.toastFadeTimer);
     els.toast.textContent = text;
-    els.toast.hidden = false;
     els.toast.classList.remove('is-fading');
+    if (typeof els.toast.showPopover === 'function') {
+      try {
+        if (els.toast.matches(':popover-open')) els.toast.hidePopover();
+        els.toast.showPopover();
+      } catch {
+        els.toast.classList.add('is-open');
+      }
+    } else {
+      els.toast.classList.add('is-open');
+    }
     state.toastFadeTimer = setTimeout(() => {
       els.toast.classList.add('is-fading');
     }, Math.max(400, durationMs - 240));
     state.toastTimer = setTimeout(() => {
-      els.toast.hidden = true;
-      els.toast.classList.remove('is-fading');
+      if (typeof els.toast.hidePopover === 'function') {
+        try {
+          if (els.toast.matches(':popover-open')) els.toast.hidePopover();
+        } catch { /* ignore */ }
+      }
+      els.toast.classList.remove('is-open', 'is-fading');
     }, durationMs);
   }
 
@@ -261,7 +290,7 @@
   }
 
   function defaultRefillForMode(mode) {
-    if (mode === 'daily') return state.store.prefs.refillDaily || 'classic';
+    if (mode === 'daily') return 'classic';
     if (mode === 'timed') return state.store.prefs.refillTimed || 'drop';
     return state.store.prefs.refillZen || 'drop';
   }
@@ -299,7 +328,7 @@
         el.textContent = v > 0 ? String(v) : '';
         el.dataset.empty = v > 0 ? 'false' : 'true';
         el.setAttribute('aria-label', v > 0 ? String(v) : '');
-        el.classList.remove('is-selected', 'is-match', 'is-over', 'is-hint', 'is-clearing', 'is-dropping');
+        el.classList.remove('is-selected', 'is-match', 'is-over', 'is-hint', 'is-clearing', 'is-multi', 'is-dropping');
         el.style.transform = '';
         el.style.opacity = '';
         const isFocus = r === state.focusCell.r && c === state.focusCell.c &&
@@ -466,6 +495,9 @@
     els.selectChain.setAttribute('aria-pressed', String(state.selectMode === 'chain'));
     els.refillClassic.setAttribute('aria-pressed', String(state.refill === 'classic'));
     els.refillDrop.setAttribute('aria-pressed', String(state.refill === 'drop'));
+    const hideRefill = state.mode === 'daily';
+    if (els.refillGroup) els.refillGroup.hidden = hideRefill;
+    if (els.switchRow) els.switchRow.classList.toggle('is-single', hideRefill);
 
     // HUD
     els.statPrimaryLabel.textContent = msg('score');
@@ -480,7 +512,6 @@
       els.statSecondary.textContent = String(E.countLiving(state.board));
       els.statSecondary.classList.remove('is-urgent');
     }
-    els.statMoves.textContent = state.movesCount >= 99 ? '99+' : String(state.movesCount);
 
     // Meta line
     if (state.mode === 'daily') {
@@ -492,9 +523,13 @@
       els.modeMetaText.textContent = parts.join(' · ');
     } else if (state.mode === 'timed') {
       const best = state.store.timedBest[state.refill] || 0;
-      els.modeMetaText.textContent = state.timerStarted
-        ? msg('bestLabel') + ' ' + best
-        : msg('timedReady') + (best > 0 ? ' · ' + msg('bestLabel') + ' ' + best : '');
+      if (state.timerStarted && !state.timerRunning && !state.finished) {
+        els.modeMetaText.textContent = msg('pausedResume') + (best > 0 ? ' · ' + msg('bestLabel') + ' ' + best : '');
+      } else {
+        els.modeMetaText.textContent = state.timerStarted
+          ? msg('bestLabel') + ' ' + best
+          : msg('timedReady') + (best > 0 ? ' · ' + msg('bestLabel') + ' ' + best : '');
+      }
     } else {
       const best = state.store.zenBest[state.refill] || 0;
       els.modeMetaText.textContent = best > 0 ? msg('bestLabel') + ' ' + best : '';
@@ -574,11 +609,22 @@
     }
   }
 
+  function cancelPendingClear() {
+    if (state.clearingTimer) {
+      clearTimeout(state.clearingTimer);
+      state.clearingTimer = 0;
+    }
+    state.clearingLock = false;
+  }
+
   function startRound(mode, refill, dateKey) {
     stopTimer();
+    cancelPendingClear();
     disarmRestart();
     state.mode = E.VALID_MODES.includes(mode) ? mode : 'daily';
-    state.refill = E.VALID_REFILLS.includes(refill) ? refill : defaultRefillForMode(state.mode);
+    state.refill = state.mode === 'daily'
+      ? 'classic'
+      : (E.VALID_REFILLS.includes(refill) ? refill : defaultRefillForMode(state.mode));
     state.dateKey = E.isValidDateKey(dateKey) ? dateKey : E.todayDateKey();
     const gen = E.generateBoard(seedKeyForRound(state.mode, state.dateKey));
     state.board = gen.board;
@@ -597,6 +643,49 @@
     renderBoard();
     updateUI();
     saveStore();
+  }
+
+  function restoreSlot(g) {
+    stopTimer();
+    cancelPendingClear();
+    disarmRestart();
+    state.mode = g.mode;
+    state.refill = g.mode === 'daily' ? 'classic' : g.refill;
+    state.dateKey = g.dateKey;
+    state.board = E.cloneBoard(g.board);
+    state.rngState = g.rngState;
+    state.score = g.score;
+    state.clears = g.clears;
+    state.timeLeft = g.mode === 'timed' ? Math.max(0, g.timeLeft) : 0;
+    state.timerStarted = g.mode === 'timed' && g.started && !g.finished;
+    state.finished = g.finished;
+    state.finishReason = g.finishReason;
+    state.isNewBest = false;
+    state.undoStack = [];
+    state.hint = null;
+    clearSelection();
+    updateMovesCount();
+    renderBoard();
+    updateUI();
+    saveStore();
+  }
+
+  function switchToMode(nextMode, nextRefill) {
+    if (state.clearingLock) return;
+    saveStore();
+    const effectiveMode = E.VALID_MODES.includes(nextMode) ? nextMode : 'daily';
+    const effectiveRefill = effectiveMode === 'daily'
+      ? 'classic'
+      : (E.VALID_REFILLS.includes(nextRefill) ? nextRefill : defaultRefillForMode(effectiveMode));
+    const saved = state.store.savedGames?.[slotKey(effectiveMode, effectiveRefill)];
+    const canRestore = saved && !saved.finished &&
+      (effectiveMode !== 'daily' || saved.dateKey === E.todayDateKey()) &&
+      (saved.score > 0 || (effectiveMode === 'timed' && saved.started));
+    if (canRestore) {
+      restoreSlot(saved);
+    } else {
+      startRound(effectiveMode, effectiveRefill, E.todayDateKey());
+    }
   }
 
   function recordCompletion() {
@@ -800,17 +889,23 @@
     if (!els.statsDialog.open) els.statsDialog.showModal();
   }
 
-  function commitSelection(cells) {
-    if (state.finished || state.clearingLock) return;
-    const sum = E.sumCells(cells);
-    if (cells.length === 0) return;
-    if (sum !== E.TARGET_SUM) {
-      if (sum > E.TARGET_SUM) playTone('over');
-      clearSelection();
-      return;
+  function flashOverCells(cells) {
+    clearTimeout(state.overFlashTimer);
+    for (const cell of cells) {
+      state.tileEls[cell.r]?.[cell.c]?.classList.add('is-over');
     }
+    els.sumMeter.dataset.state = 'over';
+    els.sumLabel.textContent = msg('sumOver');
+    els.sumValue.textContent = String(E.sumCells(cells));
+    state.overFlashTimer = setTimeout(() => {
+      for (const cell of cells) {
+        state.tileEls[cell.r]?.[cell.c]?.classList.remove('is-over');
+      }
+      renderSelectionVisuals();
+    }, 260);
+  }
 
-    startTimerIfNeeded();
+  function applyCommittedMove(cells) {
     if (state.mode !== 'timed') {
       state.undoStack.push({
         board: E.cloneBoard(state.board),
@@ -840,7 +935,6 @@
     clearSelection();
     updateMovesCount();
     updateBestLive();
-    playTone('clear', res.removedCount);
     renderBoard(reshuffled ? null : res.animMap);
     updateUI();
     saveStore();
@@ -854,6 +948,42 @@
       if (living === 0) finishRound('clearedAll');
       else if (state.movesCount === 0) finishRound('noMoves');
     }
+  }
+
+  function commitSelection(cells) {
+    if (state.finished || state.clearingLock) return;
+    const sum = E.sumCells(cells);
+    if (cells.length === 0) return;
+    if (sum !== E.TARGET_SUM) {
+      if (sum > E.TARGET_SUM) playTone('over');
+      clearSelection();
+      return;
+    }
+
+    startTimerIfNeeded();
+    playTone('clear', cells.length);
+
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (state.refill === 'classic' && !reduceMotion) {
+      state.clearingLock = true;
+      clearSelection();
+      const isMulti = cells.length >= 3;
+      for (const cell of cells) {
+        const el = state.tileEls[cell.r]?.[cell.c];
+        if (!el) continue;
+        el.classList.add('is-clearing');
+        if (isMulti) el.classList.add('is-multi');
+      }
+      const snapshot = cells.map(c => ({ r: c.r, c: c.c, v: c.v }));
+      state.clearingTimer = setTimeout(() => {
+        state.clearingTimer = 0;
+        state.clearingLock = false;
+        applyCommittedMove(snapshot);
+      }, 150);
+      return;
+    }
+
+    applyCommittedMove(cells);
   }
 
   function cellFromPoint(clientX, clientY) {
@@ -896,13 +1026,14 @@
     if (val <= 0) return;
     e.preventDefault();
     state.dragging = true;
+    state.chainDragged = false;
     state.pointerId = e.pointerId;
     const last = state.chain[state.chain.length - 1];
-    if (state.chain.length > 0 && last && E.areAdjacent(last, cell) &&
+    if (state.chain.length > 0 && last && last.r === cell.r && last.c === cell.c) {
+      state.chain.pop();
+    } else if (state.chain.length > 0 && last && E.areAdjacent(last, cell) &&
         !state.chain.some(pt => pt.r === cell.r && pt.c === cell.c)) {
       state.chain.push(cell);
-    } else if (state.chain.length === 1 && last.r === cell.r && last.c === cell.c) {
-      state.chain = [];
     } else {
       state.chain = [cell];
     }
@@ -932,6 +1063,7 @@
       const prev = state.chain[len - 2];
       if (cell.r === prev.r && cell.c === prev.c) {
         state.chain.pop();
+        state.chainDragged = true;
         renderSelectionVisuals();
         return;
       }
@@ -941,6 +1073,7 @@
     if (!E.areAdjacent(last, cell)) return;
     if (state.chain.some(pt => pt.r === cell.r && pt.c === cell.c)) return;
     state.chain.push(cell);
+    state.chainDragged = true;
     renderSelectionVisuals();
   }
 
@@ -963,8 +1096,13 @@
             renderSelectionVisuals();
           } else {
             const pair = E.rectCells(state.board, state.tapAnchor, a);
-            if (E.sumCells(pair) === E.TARGET_SUM) {
+            const pairSum = E.sumCells(pair);
+            if (pairSum === E.TARGET_SUM) {
               commitSelection(pair);
+            } else if (pairSum > E.TARGET_SUM) {
+              playTone('over');
+              state.tapAnchor = null;
+              flashOverCells(pair);
             } else {
               state.tapAnchor = (state.board[a.r]?.[a.c] || 0) > 0 ? a : null;
               renderSelectionVisuals();
@@ -988,13 +1126,18 @@
 
     // Chain mode release
     const cells = getActiveSelectionCells();
-    if (cells.length >= 2 && E.sumCells(cells) === E.TARGET_SUM) {
+    const sum = E.sumCells(cells);
+    const wasDragged = state.chainDragged;
+    state.chainDragged = false;
+    if (cells.length >= 2 && sum === E.TARGET_SUM) {
       commitSelection(cells);
-    } else if (cells.length > 1) {
-      if (E.sumCells(cells) > E.TARGET_SUM) playTone('over');
+    } else if (sum > E.TARGET_SUM) {
+      playTone('over');
+      clearSelection();
+    } else if (wasDragged) {
       clearSelection();
     } else {
-      // Single tapped tile stays selected briefly so click-chain users can click next tile
+      // Tap-chain: keep partial chain (< 10) so click-chain users can pick 3+ tiles
       renderSelectionVisuals();
     }
   }
@@ -1048,6 +1191,7 @@
       ? msg('modeDaily')
       : (state.mode === 'timed' ? msg('modeTimed') : msg('modeZen'));
     const refillLabel = state.refill === 'drop' ? msg('refillDrop') : msg('refillClassic');
+    const selectLabel = state.selectMode === 'chain' ? msg('selectChain') : msg('selectRect');
     const urlBase = location.protocol === 'file:'
       ? 'https://peterkuo.github.io/make-ten/'
       : location.origin + location.pathname;
@@ -1063,6 +1207,8 @@
       refill: state.refill,
       modeLabel,
       refillLabel,
+      selectLabel,
+      board: state.board,
       scoreLabel: msg('score'),
       score: state.score,
       isBest: state.isNewBest,
@@ -1198,13 +1344,13 @@
       els.helpDialog.showModal();
     });
     els.modeDaily.addEventListener('click', () => {
-      if (state.mode !== 'daily') startRound('daily', state.store.prefs.refillDaily, E.todayDateKey());
+      if (state.mode !== 'daily') switchToMode('daily', 'classic');
     });
     els.modeTimed.addEventListener('click', () => {
-      if (state.mode !== 'timed') startRound('timed', state.store.prefs.refillTimed, E.todayDateKey());
+      if (state.mode !== 'timed') switchToMode('timed', state.store.prefs.refillTimed);
     });
     els.modeZen.addEventListener('click', () => {
-      if (state.mode !== 'zen') startRound('zen', state.store.prefs.refillZen, E.todayDateKey());
+      if (state.mode !== 'zen') switchToMode('zen', state.store.prefs.refillZen);
     });
     els.selectRect.addEventListener('click', () => {
       if (state.selectMode === 'rect') return;
@@ -1227,12 +1373,12 @@
       saveStore();
     });
     els.refillClassic.addEventListener('click', () => {
-      if (state.refill === 'classic') return;
-      startRound(state.mode, 'classic', state.dateKey);
+      if (state.refill === 'classic' || state.mode === 'daily') return;
+      switchToMode(state.mode, 'classic');
     });
     els.refillDrop.addEventListener('click', () => {
-      if (state.refill === 'drop') return;
-      startRound(state.mode, 'drop', state.dateKey);
+      if (state.refill === 'drop' || state.mode === 'daily') return;
+      switchToMode(state.mode, 'drop');
     });
 
     els.hintBtn.addEventListener('click', onHint);
@@ -1300,9 +1446,9 @@
       'errorBanner', 'errorReload', 'errorReset',
       'appTitle', 'version', 'language', 'help',
       'modeDaily', 'modeTimed', 'modeZen',
-      'statPrimaryLabel', 'statPrimary', 'statSecondaryLabel', 'statSecondary', 'statMoves',
+      'statPrimaryLabel', 'statPrimary', 'statSecondaryLabel', 'statSecondary',
       'sumMeter', 'sumLabel', 'sumValue',
-      'selectRect', 'selectChain', 'refillClassic', 'refillDrop', 'modeMetaText',
+      'switchRow', 'selectRect', 'selectChain', 'refillGroup', 'refillClassic', 'refillDrop', 'modeMetaText',
       'boardFrame', 'boardGrid', 'selectOverlay', 'chainOverlay', 'hintOverlay',
       'hintBtn', 'undoBtn', 'restartBtn', 'restartLabel', 'statsBtn',
       'soundBtn', 'soundIconOn', 'soundIconOff', 'shareBtn', 'toast',
@@ -1338,7 +1484,7 @@
         (state.store.activeGame.mode !== 'daily' || state.store.activeGame.dateKey === E.todayDateKey())) {
       const g = state.store.activeGame;
       state.mode = g.mode;
-      state.refill = g.refill;
+      state.refill = g.mode === 'daily' ? 'classic' : g.refill;
       state.dateKey = g.dateKey;
       state.board = E.cloneBoard(g.board);
       state.rngState = g.rngState;
@@ -1351,7 +1497,7 @@
       updateMovesCount();
       renderBoard();
     } else {
-      startRound('daily', state.store.prefs.refillDaily, E.todayDateKey());
+      startRound('daily', 'classic', E.todayDateKey());
     }
 
     bindEvents();

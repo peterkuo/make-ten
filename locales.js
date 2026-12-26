@@ -84,7 +84,8 @@ const messages = {
     "sumOver": "Over 10",
     "timedReady": "Timer starts on first move",
     "dailyDone": "Completed today",
-    "newBest": "New personal best!"
+    "newBest": "New personal best!",
+    "pausedResume": "Paused — tap board to resume"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -169,7 +170,8 @@ const messages = {
     "sumOver": "超過 10",
     "timedReady": "首次操作後開始計時",
     "dailyDone": "今日已完成",
-    "newBest": "刷新個人最佳！"
+    "newBest": "刷新個人最佳！",
+    "pausedResume": "已暫停，點擊棋盤繼續"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -254,7 +256,8 @@ const messages = {
     "sumOver": "超过 10",
     "timedReady": "首次操作后开始计时",
     "dailyDone": "今日已完成",
-    "newBest": "刷新个人最佳！"
+    "newBest": "刷新个人最佳！",
+    "pausedResume": "已暂停，点击棋盘继续"
   },
   "ja": {
     "name": "日本語",
@@ -339,7 +342,8 @@ const messages = {
     "sumOver": "10超過",
     "timedReady": "最初の操作で開始",
     "dailyDone": "本日クリア済",
-    "newBest": "自己ベスト更新！"
+    "newBest": "自己ベスト更新！",
+    "pausedResume": "一時停止中・盤面をタップで再開"
   },
   "ko": {
     "name": "한국어",
@@ -424,7 +428,8 @@ const messages = {
     "sumOver": "10 초과",
     "timedReady": "첫 이동 시 타이머 시작",
     "dailyDone": "오늘 완료",
-    "newBest": "신기록!"
+    "newBest": "신기록!",
+    "pausedResume": "일시정지 — 보드를 눌러 재개"
   },
   "es": {
     "name": "Español",
@@ -509,7 +514,8 @@ const messages = {
     "sumOver": "Más de 10",
     "timedReady": "Inicia al mover",
     "dailyDone": "Completado hoy",
-    "newBest": "¡Nuevo récord!"
+    "newBest": "¡Nuevo récord!",
+    "pausedResume": "En pausa — toca el tablero para continuar"
   },
   "pt": {
     "name": "Português",
@@ -594,7 +600,8 @@ const messages = {
     "sumOver": "Acima de 10",
     "timedReady": "Inicia no 1º lance",
     "dailyDone": "Concluído hoje",
-    "newBest": "Novo recorde!"
+    "newBest": "Novo recorde!",
+    "pausedResume": "Pausado — toque no tabuleiro para retomar"
   },
   "fr": {
     "name": "Français",
@@ -679,7 +686,8 @@ const messages = {
     "sumOver": "Plus de 10",
     "timedReady": "Démarre au 1er coup",
     "dailyDone": "Fait aujourd’hui",
-    "newBest": "Nouveau record !"
+    "newBest": "Nouveau record !",
+    "pausedResume": "En pause — touchez la grille pour reprendre"
   },
   "de": {
     "name": "Deutsch",
@@ -764,7 +772,8 @@ const messages = {
     "sumOver": "Über 10",
     "timedReady": "Startet beim ersten Zug",
     "dailyDone": "Heute erledigt",
-    "newBest": "Neuer Rekord!"
+    "newBest": "Neuer Rekord!",
+    "pausedResume": "Pausiert — Feld antippen zum Fortsetzen"
   },
   "it": {
     "name": "Italiano",
@@ -849,7 +858,8 @@ const messages = {
     "sumOver": "Oltre 10",
     "timedReady": "Inizia alla prima mossa",
     "dailyDone": "Completato oggi",
-    "newBest": "Nuovo record!"
+    "newBest": "Nuovo record!",
+    "pausedResume": "In pausa — tocca la griglia per riprendere"
   },
   "ru": {
     "name": "Русский",
@@ -934,7 +944,8 @@ const messages = {
     "sumOver": "Больше 10",
     "timedReady": "Старт с первого хода",
     "dailyDone": "Пройдено сегодня",
-    "newBest": "Новый рекорд!"
+    "newBest": "Новый рекорд!",
+    "pausedResume": "Пауза — нажмите на поле для продолжения"
   },
   "tr": {
     "name": "Türkçe",
@@ -1019,7 +1030,8 @@ const messages = {
     "sumOver": "10 üstü",
     "timedReady": "İlk hamlede başlar",
     "dailyDone": "Bugün tamamlandı",
-    "newBest": "Yeni rekor!"
+    "newBest": "Yeni rekor!",
+    "pausedResume": "Duraklatıldı — devam etmek için dokunun"
   },
   "ar": {
     "name": "العربية",
@@ -1104,7 +1116,8 @@ const messages = {
     "sumOver": "أكثر من 10",
     "timedReady": "يبدأ عند أول حركة",
     "dailyDone": "مكتمل اليوم",
-    "newBest": "رقم قياسي جديد!"
+    "newBest": "رقم قياسي جديد!",
+    "pausedResume": "متوقف مؤقتاً — المس اللوحة للمتابعة"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1189,7 +1202,8 @@ const messages = {
     "sumOver": "10 से अधिक",
     "timedReady": "पहली चाल से शुरू",
     "dailyDone": "आज पूर्ण",
-    "newBest": "नया रिकॉर्ड!"
+    "newBest": "नया रिकॉर्ड!",
+    "pausedResume": "रुका हुआ — जारी रखने के लिए बोर्ड पर टैप करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1274,7 +1288,8 @@ const messages = {
     "sumOver": "১০-এর বেশি",
     "timedReady": "প্রথম চালে শুরু",
     "dailyDone": "আজ সম্পন্ন",
-    "newBest": "নতুন রেকর্ড!"
+    "newBest": "নতুন রেকর্ড!",
+    "pausedResume": "বিরতি — চালিয়ে যেতে বোর্ডে ট্যাপ করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1359,7 +1374,8 @@ const messages = {
     "sumOver": "Lebih dari 10",
     "timedReady": "Mulai di langkah pertama",
     "dailyDone": "Selesai hari ini",
-    "newBest": "Rekor baru!"
+    "newBest": "Rekor baru!",
+    "pausedResume": "Dijeda — ketuk papan untuk melanjutkan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1444,7 +1460,8 @@ const messages = {
     "sumOver": "Hơn 10",
     "timedReady": "Bắt đầu khi đi nước đầu",
     "dailyDone": "Xong hôm nay",
-    "newBest": "Kỷ lục mới!"
+    "newBest": "Kỷ lục mới!",
+    "pausedResume": "Tạm dừng — chạm bảng để tiếp tục"
   },
   "th": {
     "name": "ไทย",
@@ -1529,7 +1546,8 @@ const messages = {
     "sumOver": "เกิน 10",
     "timedReady": "เริ่มจับเวลาเมื่อเดินครั้งแรก",
     "dailyDone": "สำเร็จวันนี้",
-    "newBest": "สถิติใหม่!"
+    "newBest": "สถิติใหม่!",
+    "pausedResume": "หยุดชั่วคราว — แตะกระดานเพื่อเล่นต่อ"
   }
 };
 
