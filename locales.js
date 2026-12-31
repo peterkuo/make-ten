@@ -85,7 +85,8 @@ const messages = {
     "timedReady": "Timer starts on first move",
     "dailyDone": "Completed today",
     "newBest": "New personal best!",
-    "pausedResume": "Paused — tap board to resume"
+    "pausedResume": "Paused — tap board to resume",
+    "feedback": "Report issue / suggestion / wish"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -171,7 +172,8 @@ const messages = {
     "timedReady": "首次操作後開始計時",
     "dailyDone": "今日已完成",
     "newBest": "刷新個人最佳！",
-    "pausedResume": "已暫停，點擊棋盤繼續"
+    "pausedResume": "已暫停，點擊棋盤繼續",
+    "feedback": "回報問題／建議／敲碗"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -257,7 +259,8 @@ const messages = {
     "timedReady": "首次操作后开始计时",
     "dailyDone": "今日已完成",
     "newBest": "刷新个人最佳！",
-    "pausedResume": "已暂停，点击棋盘继续"
+    "pausedResume": "已暂停，点击棋盘继续",
+    "feedback": "反馈问题／建议／许愿"
   },
   "ja": {
     "name": "日本語",
@@ -343,7 +346,8 @@ const messages = {
     "timedReady": "最初の操作で開始",
     "dailyDone": "本日クリア済",
     "newBest": "自己ベスト更新！",
-    "pausedResume": "一時停止中・盤面をタップで再開"
+    "pausedResume": "一時停止中・盤面をタップで再開",
+    "feedback": "不具合報告・ご提案・リクエスト"
   },
   "ko": {
     "name": "한국어",
@@ -429,7 +433,8 @@ const messages = {
     "timedReady": "첫 이동 시 타이머 시작",
     "dailyDone": "오늘 완료",
     "newBest": "신기록!",
-    "pausedResume": "일시정지 — 보드를 눌러 재개"
+    "pausedResume": "일시정지 — 보드를 눌러 재개",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
   },
   "es": {
     "name": "Español",
@@ -515,7 +520,8 @@ const messages = {
     "timedReady": "Inicia al mover",
     "dailyDone": "Completado hoy",
     "newBest": "¡Nuevo récord!",
-    "pausedResume": "En pausa — toca el tablero para continuar"
+    "pausedResume": "En pausa — toca el tablero para continuar",
+    "feedback": "Reportar problema / sugerencia / idea"
   },
   "pt": {
     "name": "Português",
@@ -601,7 +607,8 @@ const messages = {
     "timedReady": "Inicia no 1º lance",
     "dailyDone": "Concluído hoje",
     "newBest": "Novo recorde!",
-    "pausedResume": "Pausado — toque no tabuleiro para retomar"
+    "pausedResume": "Pausado — toque no tabuleiro para retomar",
+    "feedback": "Relatar problema / sugestão / ideia"
   },
   "fr": {
     "name": "Français",
@@ -687,7 +694,8 @@ const messages = {
     "timedReady": "Démarre au 1er coup",
     "dailyDone": "Fait aujourd’hui",
     "newBest": "Nouveau record !",
-    "pausedResume": "En pause — touchez la grille pour reprendre"
+    "pausedResume": "En pause — touchez la grille pour reprendre",
+    "feedback": "Signaler un bug / suggestion / idée"
   },
   "de": {
     "name": "Deutsch",
@@ -773,7 +781,8 @@ const messages = {
     "timedReady": "Startet beim ersten Zug",
     "dailyDone": "Heute erledigt",
     "newBest": "Neuer Rekord!",
-    "pausedResume": "Pausiert — Feld antippen zum Fortsetzen"
+    "pausedResume": "Pausiert — Feld antippen zum Fortsetzen",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
   },
   "it": {
     "name": "Italiano",
@@ -859,7 +868,8 @@ const messages = {
     "timedReady": "Inizia alla prima mossa",
     "dailyDone": "Completato oggi",
     "newBest": "Nuovo record!",
-    "pausedResume": "In pausa — tocca la griglia per riprendere"
+    "pausedResume": "In pausa — tocca la griglia per riprendere",
+    "feedback": "Segnala problema / suggerimento / idea"
   },
   "ru": {
     "name": "Русский",
@@ -945,7 +955,8 @@ const messages = {
     "timedReady": "Старт с первого хода",
     "dailyDone": "Пройдено сегодня",
     "newBest": "Новый рекорд!",
-    "pausedResume": "Пауза — нажмите на поле для продолжения"
+    "pausedResume": "Пауза — нажмите на поле для продолжения",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
   },
   "tr": {
     "name": "Türkçe",
@@ -1031,7 +1042,8 @@ const messages = {
     "timedReady": "İlk hamlede başlar",
     "dailyDone": "Bugün tamamlandı",
     "newBest": "Yeni rekor!",
-    "pausedResume": "Duraklatıldı — devam etmek için dokunun"
+    "pausedResume": "Duraklatıldı — devam etmek için dokunun",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
   },
   "ar": {
     "name": "العربية",
@@ -1117,7 +1129,8 @@ const messages = {
     "timedReady": "يبدأ عند أول حركة",
     "dailyDone": "مكتمل اليوم",
     "newBest": "رقم قياسي جديد!",
-    "pausedResume": "متوقف مؤقتاً — المس اللوحة للمتابعة"
+    "pausedResume": "متوقف مؤقتاً — المس اللوحة للمتابعة",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1203,7 +1216,8 @@ const messages = {
     "timedReady": "पहली चाल से शुरू",
     "dailyDone": "आज पूर्ण",
     "newBest": "नया रिकॉर्ड!",
-    "pausedResume": "रुका हुआ — जारी रखने के लिए बोर्ड पर टैप करें"
+    "pausedResume": "रुका हुआ — जारी रखने के लिए बोर्ड पर टैप करें",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
   },
   "bn": {
     "name": "বাংলা",
@@ -1289,7 +1303,8 @@ const messages = {
     "timedReady": "প্রথম চালে শুরু",
     "dailyDone": "আজ সম্পন্ন",
     "newBest": "নতুন রেকর্ড!",
-    "pausedResume": "বিরতি — চালিয়ে যেতে বোর্ডে ট্যাপ করুন"
+    "pausedResume": "বিরতি — চালিয়ে যেতে বোর্ডে ট্যাপ করুন",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1375,7 +1390,8 @@ const messages = {
     "timedReady": "Mulai di langkah pertama",
     "dailyDone": "Selesai hari ini",
     "newBest": "Rekor baru!",
-    "pausedResume": "Dijeda — ketuk papan untuk melanjutkan"
+    "pausedResume": "Dijeda — ketuk papan untuk melanjutkan",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1461,7 +1477,8 @@ const messages = {
     "timedReady": "Bắt đầu khi đi nước đầu",
     "dailyDone": "Xong hôm nay",
     "newBest": "Kỷ lục mới!",
-    "pausedResume": "Tạm dừng — chạm bảng để tiếp tục"
+    "pausedResume": "Tạm dừng — chạm bảng để tiếp tục",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
   },
   "th": {
     "name": "ไทย",
@@ -1547,7 +1564,8 @@ const messages = {
     "timedReady": "เริ่มจับเวลาเมื่อเดินครั้งแรก",
     "dailyDone": "สำเร็จวันนี้",
     "newBest": "สถิติใหม่!",
-    "pausedResume": "หยุดชั่วคราว — แตะกระดานเพื่อเล่นต่อ"
+    "pausedResume": "หยุดชั่วคราว — แตะกระดานเพื่อเล่นต่อ",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
   }
 };
 

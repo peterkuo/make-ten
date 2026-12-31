@@ -39,7 +39,7 @@ test('one portable file with same version and full license', () => {
   assert.match(read('version.js').trim(), /^const RELEASE = 'v(?:\d{3}|[1-9]\d{3,})';$/);
   assert.ok(html.includes(read('version.js').trim()));
   // R042 allows strictly the single external link to TaiOne's webApps catalog in the help footer.
-  const withoutCatalog = html.replace('href="https://peterkuo.github.io/webApps/"', '');
+  const withoutCatalog = html.replace('href="https://peterkuo.github.io/webApps/"', '').replace(/href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/[^"]*"/g, '');
   assert.doesNotMatch(withoutCatalog, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.doesNotMatch(read('style.css'),/@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline.html" download=/);
